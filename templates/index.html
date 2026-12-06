@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Story Pixel MV 交互预览器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #080a14; color: #e8ecf5;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 16px; gap: 12px;
+    }
+    .stage { width: 100%; max-width: 960px; aspect-ratio: 16/9; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid #232b4a; }
+    canvas#display { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+    .controls { width: 100%; max-width: 960px; background: #0e1226; border: 1px solid #232b4a; border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button, label.btn { background: #1c2445; color: #eef1fa; border: 1px solid #334070; border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+    button.primary { background: #4e3b8c; border-color: #775ec7; }
+    input[type="range"] { flex: 1; min-width: 180px; accent-color: #f0b86e; }
+    input[type="file"] { display: none; }
+    .time { font-variant-numeric: tabular-nums; font-size: 12px; color: #b4bddb; min-width: 92px; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="stage"><canvas id="display" width="1920" height="1080"></canvas></div>
+  <div class="controls">
+    <div class="row">
+      <button id="playBtn" class="primary">▶ 播放</button>
+      <button id="resetBtn">↺ 重头</button>
+      <input id="scrubber" type="range" min="0" max="100" step="0.05" value="0" />
+      <span class="time" id="timeText">00:00 / 01:40</span>
+    </div>
+    <div class="row">
+      <label class="btn" for="audioFile">🎵 导入原曲音频 (MP3/M4A/WAV)</label>
+      <input id="audioFile" type="file" accept="audio/*" />
+    </div>
+  </div>
+  <audio id="userAudio" preload="auto"></audio>
+
+  <script type="module">
+    import { W, H, PixelBuffer } from './engine.js';
+    import { MV_DURATION, drawOverlay } from './lrc.js';
+    import { renderFrame } from './scenes.js';
+
+    const display = document.getElementById('display');
+    const dctx = display.getContext('2d');
+    dctx.imageSmoothingEnabled = false;
+    const pixCanvas = document.createElement('canvas');
+    pixCanvas.width = W; pixCanvas.height = H;
+    const pctx = pixCanvas.getContext('2d');
+    const pb = new PixelBuffer(W, H);
+
+    function renderAtTime(t) {
+      const ct = Math.max(0, Math.min(MV_DURATION, t));
+      renderFrame(pb, ct);
+      pctx.putImageData(pb.imgData, 0, 0);
+      dctx.imageSmoothingEnabled = false;
+      dctx.clearRect(0, 0, display.width, display.height);
+      dctx.drawImage(pixCanvas, 0, 0, display.width, display.height);
+      drawOverlay(dctx, ct);
+    }
+
+    const scrubber = document.getElementById('scrubber');
+    scrubber.max = String(MV_DURATION);
+    const playBtn = document.getElementById('playBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const timeText = document.getElementById('timeText');
+    const userAudio = document.getElementById('userAudio');
+    let playing = false, curT = 0, lastTs = 0, hasAudio = false;
+    const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+    document.getElementById('audioFile').addEventListener('change', e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      userAudio.src = URL.createObjectURL(f); hasAudio = true;
+    });
+    playBtn.onclick = () => {
+      playing = !playing; playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+      if (playing) { lastTs = performance.now(); if (hasAudio) { userAudio.currentTime = curT; userAudio.play(); } requestAnimationFrame(loop); }
+      else if (hasAudio) userAudio.pause();
+    };
+    resetBtn.onclick = () => { curT = 0; if (hasAudio) userAudio.currentTime = 0; renderAtTime(0); scrubber.value = '0'; timeText.textContent = `00:00 / ${fmt(MV_DURATION)}`; };
+    scrubber.oninput = () => { curT = parseFloat(scrubber.value); if (hasAudio) userAudio.currentTime = curT; renderAtTime(curT); timeText.textContent = `${fmt(curT)} / ${fmt(MV_DURATION)}`; };
+
+    function loop(now) {
+      if (!playing) return;
+      curT = hasAudio && !userAudio.paused ? userAudio.currentTime : curT + (now - lastTs) / 1000;
+      lastTs = now;
+      if (curT >= MV_DURATION) { playing = false; playBtn.textContent = '▶ 播放'; curT = MV_DURATION; }
+      renderAtTime(curT);
+      scrubber.value = curT.toFixed(2);
+      timeText.textContent = `${fmt(curT)} / ${fmt(MV_DURATION)}`;
+      if (playing) requestAnimationFrame(loop);
+    }
+    renderAtTime(0);
+    timeText.textContent = `00:00 / ${fmt(MV_DURATION)}`;
+  </script>
+</body>
+</html>
