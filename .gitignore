@@ -4,3 +4,5 @@ __pycache__/
 preview_frames/
 *.tmp
 scratch/
+templates/双击直接预览MV.html
+templates/*.mp4

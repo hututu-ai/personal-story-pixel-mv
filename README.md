@@ -4,7 +4,8 @@
 
 **把一首歌和一段真实的人生回忆，用纯代码拍成一部 1080p 手绘级像素叙事音乐 MV**
 
-[![Agent Skill](https://img.shields.io/badge/Agent_Skill-Ready-7c5cff?style=for-the-badge)](./SKILL.md)
+[![Version](https://img.shields.io/badge/Version-v3.1.0-ff9f43?style=for-the-badge)](./CHANGELOG.md)
+[![Agent Skill](https://img.shields.io/badge/Agent_Skill-Antigravity_%7C_Claude_Code_%7C_Codex-7c5cff?style=for-the-badge)](./SKILL.md)
 [![Output](https://img.shields.io/badge/Output-1920x1080_30fps_MP4-ff7aa8?style=for-the-badge)](#真实成片展示带我走闺蜜专属定制-mv)
 [![Pure Code](https://img.shields.io/badge/Pure_Code-Zero_AI_Video_API-58c4dd?style=for-the-badge)](#手绘级像素美学引擎)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ffd24c?style=for-the-badge)](./LICENSE)
@@ -36,19 +37,23 @@
 
 ---
 
-## 🚀 v3.0 商业长片实战沉淀升级（从第一稿起即达丰满电影画质！）
+## 🚀 v3.1 商业长片实战 × 物理大气后处理升级（从第一稿起即达电影画质！）
 
-历经 42 场景、3 分 46 秒真实商业定制 MV 全流程实战打磨，v3.0 把所有真实返工教训固化为**不可跳过的硬性铁律**：
+历经 42 场景、3 分 46 秒真实商业定制 MV 全流程实战打磨，并深度吸收顶尖像素动画「`Dry Base` → 物理大气后处理」两遍渲染心法，**v3.1** 将所有核心工艺升级为默认内置能力（详见 [`CHANGELOG.md`](./CHANGELOG.md)）：
+- **物理大气后处理着色器（v3.1 新增！）**：直接在 `templates/engine.js` 与 `templates/engine_hd.js` 原生内置 **真·像素缓冲区镜像水洼倒影（`applyPuddleReflection`：自动 1:1 镜像上方灯笼/建筑/暖帘 + 水平波纹 + 雨滴扩散涟漪）**、**叠加态暖光溢散（`applyAdditiveBloom`：烘暖木墙砖纹不发灰）** 与 **多层景深物理斜雨（`drawCinematicRain`：头亮尾淡雨丝 + 屋檐/地面溅花 + 暖灯区染金）**；
 - **默认全片启用「丰满手绘光影引擎」**：不再当后期可选项！无论选用 `480×270`（`templates/engine_hd.js`）还是 `320×180`（`templates/engine.js` + `templates/painterly_kit.js`），从第一稿起所有户外/街景/旅途/地标即内置 **2.5D 斜向透视、FBM 有机地形、暖亮×冷暗大片光影带、统一方向长投影、4 阶雕塑树冠、纯水平水波倒影与前景暗剪影框景**；
 - **歌词意象 × 个人故事双层强对轨**：分镜表强制新增「歌词意象视觉锚点」列，让每一秒回忆都与当下唱到的意象（晨光、梧桐叶、落雨、夕阳白鸽、漂泊等）自然共振；
 - **实景先查后画 & 零模板偷懒复用**：真实大学校门、城市街道、App 界面、特色店铺与萌宠先联网调研再落笔，绝不套壳复用同一套室内/舞台布局；
 - **主角定妆前置门禁 & 自然演技**：铺场景前先出主角定妆样图确认；严禁闲杂路人抢戏、严禁角色机械原地上下弹跳或左右横滑；特写一律原版整数倍缩放保持 100% 脸部一致；
 - **100% 全场景无死角自我挑刺门禁**：Phase 6 从抽查升级为覆盖全片每一场景的逐帧自检，在交付前自动消灭 `shadePoly` 投影打结、斜坡黑缝、双峰接缝、物理常识与气泡指错人等一切瑕疵；
-- **物理大气后处理着色器（v3.1 新增！）**：学习顶尖雨夜像素动画「`Dry Base` → 物理大气层」分层架构，直接在 `engine.js` 与 `engine_hd.js` 原生内置 **真·像素缓冲区镜像水洼倒影（`applyPuddleReflection`：自动 1:1 镜像上方灯笼/建筑/暖帘 + 水平波纹 + 扩散涟漪）**、**叠加态暖光溢散（`applyAdditiveBloom`：烘暖木墙砖纹不发灰）** 与 **多层景深物理雨雪（`drawCinematicRain`：头亮尾淡斜雨丝 + 屋檐溅花 + 暖灯区染金）**；
-- **零门槛客户交付包**：`render_mv.py --build-preview` 1 秒生成无需服务器的双击离线播放器，配合 `AGENTS.md` 即可打包发给不懂代码的客户直接预览或交给她的 AI 自由微调。
+- **零门槛客户交付包**：`render_mv.py --build-preview` 1 秒生成无需服务器的双击离线播放器，配合 `AGENTS.md` 即可打包发给不懂代码的客户直接预览或交给她的 AI 自由微调；
 - **离线渲染 6× 提速**：`display.toDataURL("image/png")` 直出管线（`45–53 fps`，3 分 46 秒全片 1080p 仅需 ~2 分半钟，零截图超时）。
 
 <p align="center">
+  <img src="./assets/compare_rainy_night_v31.png" alt="v3.1 Dry Base vs Rainy Night 物理大气后处理实机效果对比" width="880" />
+  <br />
+  <sub>▲ <b>v3.1 原生像素着色器实机直出</b>：左为 <code>Dry Base</code> 干地底图，右为叠加 <code>applyAdditiveBloom</code> + <code>applyPuddleReflection</code> + <code>drawCinematicRain</code> 后的雨夜大气成片</sub>
+  <br /><br />
   <img src="./assets/compare_chengde.png" alt="承德草原 320x180 vs 480x270 丰满画质升级对比" width="880" />
   <br /><br />
   <img src="./assets/compare_island.png" alt="海岛滩涂 320x180 vs 480x270 丰满画质升级对比" width="880" />
@@ -209,25 +214,29 @@ git clone https://github.com/hututu-ai/personal-story-pixel-mv.git ~/.agents/ski
 
 ```text
 personal-story-pixel-mv/
-├── SKILL.md                                # Skill 主入口与 7 阶段完整导演工作流
+├── SKILL.md                                # Skill 主入口与 7 阶段完整导演工作流（v3.1）
 ├── README.md                               # 项目说明、成片画廊与安装使用指南
+├── CHANGELOG.md                            # 版本演进记录（v1.0 → v3.1）
 ├── LICENSE                                 # MIT 开源协议
+├── .github/ISSUE_TEMPLATE/                 # Bug 反馈 / 功能建议 / 作品投稿模板
 ├── references/                             # 导演与像素美术核心参考文档
 │   ├── director-interview-guide.md         # 导演前期访谈指南（1/2/多人故事与彩蛋挖掘）
-│   ├── pixel-art-aesthetics-guide.md       # 独立手绘级像素 MV 美学圣经（v2.0 12 大法则）
+│   ├── pixel-art-aesthetics-guide.md       # 独立手绘级像素 MV 美学圣经（v3.1 13 大法则）
 │   ├── scene-recipes.md                    # 8 套高分分镜配方、歌词隐喻表与电影致敬编舞
-│   └── visual-craft-checklist.md           # 视觉工艺与防穿帮工程自检清单
+│   └── visual-craft-checklist.md           # 视觉工艺与 100% 全场景防穿帮工程自检清单
 ├── templates/                              # 经过冷启动实测的 1080p 黄金工程模板
-│   ├── engine_hd.js                        # v2.0 480×270 丰满手绘光影引擎（2.5D/长阴影/雕塑树冠/前景草浪）
-│   ├── engine.js                           # 经典 320×180 原生像素帧缓冲 + 4×4 Bayer 渐变/光效引擎
+│   ├── engine_hd.js                        # v3.1 480×270 丰满光影 + 物理大气着色器引擎
+│   ├── engine.js                           # v3.1 320×180 像素帧缓冲 + FBM/投影/水洼倒影/雨丝引擎
+│   ├── painterly_kit.js                    # v3.0 320×180 原生丰满光影组件库（柔云/雕塑树冠/草浪/花草）
 │   ├── scene_kit.js                        # 8 套大师色板 + 砖墙/天际线/月亮/彩云/灯串/时钟组件
 │   ├── sprites.js                          # 5 种发型通用 Q 版人物 + 背影奔跑 + 双人舞 + 拍立得道具
 │   ├── lrc.js                              # 单句一行歌词时间轴 + 统一 drawOverlay 单一真相源
 │   ├── scenes.js                           # 黄金 3 幕可运行起手骨架（宇宙孤点/海边舞/拍立得结局）
 │   ├── index.html                          # 浏览器实时 1080p 交互预览器
-│   └── render_mv.py                        # v2.0 6× 提速离线 1080p MP4 渲染器（Canvas toDataURL 直出）
+│   └── render_mv.py                        # v3.0 6× 提速离线 1080p MP4 渲染器 + --build-preview 离线播放器
 └── assets/                                 # 真实作品展示素材
-    ├── compare_*.png                       # 3 张 v2.0 丰满画质引擎 Before/After 1080p 同框对比图
+    ├── compare_rainy_night_v31.png         # v3.1 Dry Base vs Rainy Night 物理大气后处理对比图
+    ├── compare_*.png                       # 3 张丰满画质引擎 Before/After 1080p 同框对比图
     ├── demo_preview.gif                    # 精华高光动图预览（955 KB）
     ├── demo_take_me_away_mv.mp4            # 完整 104 秒 1080p 带原声成片 Demo
     └── 01_*.png ~ 08_*.png                 # 8 张 1080p 关键场景高清截图
@@ -241,7 +250,11 @@ personal-story-pixel-mv/
 
 ```bash
 cd templates
+# 1) 3 秒渲染 3 张 1080p 样图验证渲染环境
 python3 render_mv.py --stills-only --stills "3.5,18.0,26.5"
+
+# 2) 1 秒生成无需本地服务器的离线双击预览播放器
+python3 render_mv.py --build-preview
 ```
 
 3 秒内就会在 `templates/preview_frames/` 下生成 3 张 `1920×1080` 样图（银河星穹开场、暮紫海边舞、夕阳拍立得吐纸结局），说明你的渲染管线已 100% 就绪！
