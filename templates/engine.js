@@ -584,6 +584,146 @@ export class PixelBuffer {
     }
   }
 
+  // v3.1 叠加态暖光溢散（Additive / Screen Light Bleed）：保留木纹/砖纹清晰度，让灯笼与暖窗光线真实烘暖周围建筑墙面！
+  applyAdditiveBloom(cx, cy, radius, hex, intensity = 0.50) {
+    const [cr, cg, cb] = hexToRgb(hex);
+    const icx = Math.round(cx), icy = Math.round(cy);
+    const ir = Math.ceil(radius);
+    const invR = 1 / Math.max(1, radius);
+    for (let dy = -ir; dy <= ir; dy++) {
+      const py = icy + dy;
+      if (py < 0 || py >= this.h) continue;
+      for (let dx = -ir; dx <= ir; dx++) {
+        const px = icx + dx;
+        if (px < 0 || px >= this.w) continue;
+        const d = Math.hypot(dx, dy) * invR;
+        if (d >= 1) continue;
+        const falloff = Math.pow(1 - d, 1.85) * intensity;
+        const idx = (py * this.w + px) * 4;
+        // Screen + Additive 混合：暗木越照越暖金，绝不发灰变脏！
+        this.bytes[idx]     = Math.min(255, (this.bytes[idx] + cr * falloff * (1 - this.bytes[idx] / 512)) | 0);
+        this.bytes[idx + 1] = Math.min(255, (this.bytes[idx + 1] + cg * falloff * (1 - this.bytes[idx + 1] / 512)) | 0);
+        this.bytes[idx + 2] = Math.min(255, (this.bytes[idx + 2] + cb * falloff * (1 - this.bytes[idx + 2] / 512)) | 0);
+        this.bytes[idx + 3] = 255;
+      }
+    }
+  }
+
+  // v3.1 真·像素缓冲区镜像水洼倒影（Planar Puddle Reflection + FBM 有机湿边 + 水平水波扰动 + 雨滴扩散涟漪！）
+  // 用法：画完 Dry Base 建筑、灯笼、招牌与主角后，在雨夜地面或静湖区域直接调用即可自动倒映上方一切像素！
+  applyPuddleReflection(cx, cy, rx, ry, reflectAxisY, t = 0, opts = {}) {
+    const {
+      tintHex = '#17233b',
+      darken = 0.42,
+      waveAmp = 1.2,
+      waveFreq = 0.72,
+      waveSpeed = 4.6,
+      seed = 17,
+      ripples = 4,
+    } = opts;
+    const snap = new Uint8ClampedArray(this.bytes);
+    const [tr, tg, tb] = hexToRgb(tintHex);
+    const x0 = Math.max(0, Math.floor(cx - rx - 6));
+    const x1 = Math.min(this.w - 1, Math.ceil(cx + rx + 6));
+    const y0 = Math.max(0, Math.floor(cy - ry - 4));
+    const y1 = Math.min(this.h - 1, Math.ceil(cy + ry + 4));
+
+    for (let py = y0; py <= y1; py++) {
+      const waveDx = Math.round(Math.sin(py * waveFreq + t * waveSpeed) * waveAmp);
+      const srcY = Math.round(2 * reflectAxisY - py);
+      if (srcY < 0 || srcY >= this.h) continue;
+      for (let px = x0; px <= x1; px++) {
+        const nx = (px - cx) / Math.max(1, rx);
+        const ny = (py - cy) / Math.max(1, ry);
+        const lobe = 0.82 + 0.28 * fbm2d(px * 0.055, py * 0.12, seed, 2);
+        const d = Math.hypot(nx, ny) / lobe;
+        if (d > 1.08) continue;
+        const idx = (py * this.w + px) * 4;
+        if (d > 0.94) {
+          // 湿润水洼暗石边沿 + 微弱冷蓝天光反光
+          this.shadePx(px, py, '#0e172b', 0.45);
+          if (ny < 0 && hash2d(px, py) > 0.65) this.blendPx(px, py, 130, 168, 210, 0.25);
+          continue;
+        }
+        const sx = clamp(px + waveDx, 0, this.w - 1);
+        const sIdx = (srcY * this.w + sx) * 4;
+        const sr = snap[sIdx], sg = snap[sIdx + 1], sb = snap[sIdx + 2];
+        // 高亮灯笼/暖窗像素在暗水洼中保持鲜明反射，暗部融入夜空深蓝水色！
+        const luma = (sr * 0.299 + sg * 0.587 + sb * 0.114) / 255;
+        const reflWeight = clamp(0.45 + luma * 0.52, 0.45, 0.96);
+        const baseMix = darken * (1 - luma * 0.65);
+        const r = (sr * (1 - baseMix) + tr * baseMix) | 0;
+        const g = (sg * (1 - baseMix) + tg * baseMix) | 0;
+        const b = (sb * (1 - baseMix) + tb * baseMix) | 0;
+        this.bytes[idx]     = (this.bytes[idx] * (1 - reflWeight) + r * reflWeight) | 0;
+        this.bytes[idx + 1] = (this.bytes[idx + 1] * (1 - reflWeight) + g * reflWeight) | 0;
+        this.bytes[idx + 2] = (this.bytes[idx + 2] * (1 - reflWeight) + b * reflWeight) | 0;
+        this.bytes[idx + 3] = 255;
+      }
+    }
+    // 砸进水洼里打断倒影的扩散扁平椭圆涟漪圈
+    for (let i = 0; i < ripples; i++) {
+      const life = ((t * 0.85 + hash2d(i, seed + 31)) % 1);
+      const rpx = cx + (hash2d(i, seed + 3) - 0.5) * rx * 1.25;
+      const rpy = cy + (hash2d(i, seed + 9) - 0.5) * ry * 1.1;
+      const rrx = 2 + life * 7;
+      const rry = 0.8 + life * 2.2;
+      const alpha = (1 - life) * 0.62;
+      const steps = Math.max(12, Math.round(rrx * 5));
+      for (let s = 0; s < steps; s++) {
+        const ang = (s / steps) * Math.PI * 2;
+        this.blendPx(Math.round(rpx + Math.cos(ang) * rrx), Math.round(rpy + Math.sin(ang) * rry), 185, 220, 255, alpha);
+      }
+    }
+  }
+
+  // v3.1 电影级多层物理斜雨（远景细暗慢 + 前景明快头亮尾淡斜雨丝 + 屋檐/地面溅射微水花！）
+  drawCinematicRain(t, opts = {}) {
+    const {
+      count = 56,
+      slant = -0.22,
+      groundY = this.h - 24,
+      roofY = null,
+      colHex = '#b8d8f5',
+      warmZones = [], // [{x, y, r}] 经过暖灯笼/窗前的雨丝自动染成微暖金！
+    } = opts;
+    const [cr, cg, cb] = hexToRgb(colHex);
+    for (let i = 0; i < count; i++) {
+      const isNear = i % 3 === 0;
+      const speed = isNear ? 185 : 120;
+      const len = isNear ? 11 : 6;
+      const baseAlpha = isNear ? 0.52 : 0.26;
+      const seedX = hash2d(i, 701) * (this.w + 40);
+      const seedY = hash2d(i, 709) * this.h;
+      const pyHead = ((seedY + t * speed) % (this.h + 16)) - 8;
+      const pxHead = ((seedX + pyHead * slant) % this.w + this.w) % this.w;
+
+      let r = cr, g = cg, b = cb;
+      for (const z of warmZones) {
+        if (Math.hypot(pxHead - z.x, pyHead - z.y) < z.r) { r = 255; g = 216; b = 158; break; }
+      }
+      for (let k = 0; k < len; k++) {
+        const f = 1 - k / len; // 头亮尾淡！
+        const sx = Math.round(pxHead - k * slant);
+        const sy = Math.round(pyHead - k);
+        this.blendPx(sx, sy, r, g, b, baseAlpha * f);
+      }
+    }
+    // 地面与屋檐溅起的微水花火花（Splash Sparks）
+    const splashCount = Math.max(6, (count / 6) | 0);
+    for (let i = 0; i < splashCount; i++) {
+      const ph = ((t * 3.4 + hash2d(i, 811) * 4) % 1);
+      if (ph > 0.45) continue;
+      const sx = Math.round(hash2d(i, 823) * (this.w - 8)) + 4;
+      const sy = (roofY && i % 3 === 0) ? roofY : Math.round(groundY + hash2d(i, 829) * Math.max(4, this.h - groundY - 4));
+      const spread = Math.round(1 + ph * 4);
+      const a = (1 - ph / 0.45) * 0.65;
+      this.blendPx(sx - spread, sy - 1, 200, 232, 255, a);
+      this.blendPx(sx + spread, sy - 1, 200, 232, 255, a);
+      this.blendPx(sx, sy - 2, 225, 245, 255, a * 0.8);
+    }
+  }
+
   applyDissolveMask(progress, hex = '#0a0d1c') {
     if (progress <= 0) return;
     const [r, g, b] = hexToRgb(hex);
