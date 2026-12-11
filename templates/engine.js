@@ -29,9 +29,58 @@ export function smoothstep(t) {
   return c * c * (3 - 2 * c);
 }
 
+export function valueNoise1d(x, seed = 0) {
+  const xi = Math.floor(x);
+  const f = x - xi;
+  const u = f * f * (3 - 2 * f);
+  return lerp(hash2d(xi, seed), hash2d(xi + 1, seed), u);
+}
+
+export function fbm1d(x, seed = 0, octaves = 3) {
+  let sum = 0, amp = 0.5, freq = 1, norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    sum += valueNoise1d(x * freq, seed + i * 31) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2.03;
+  }
+  return sum / norm;
+}
+
+export function valueNoise2d(x, y, seed = 0) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const fx = x - xi, fy = y - yi;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash2d(xi + seed * 17, yi);
+  const b = hash2d(xi + 1 + seed * 17, yi);
+  const c = hash2d(xi + seed * 17, yi + 1);
+  const d = hash2d(xi + 1 + seed * 17, yi + 1);
+  return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+}
+
+export function fbm2d(x, y, seed = 0, octaves = 3) {
+  let sum = 0, amp = 0.5, freq = 1, norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    sum += valueNoise2d(x * freq, y * freq, seed + i * 29) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2.02;
+  }
+  return sum / norm;
+}
+
+const _HEX_RGB_CACHE = new Map();
+const _HEX_U32_CACHE = new Map();
+
 export function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  let v = _HEX_RGB_CACHE.get(hex);
+  if (!v) {
+    const n = parseInt(hex.slice(1), 16);
+    v = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    _HEX_RGB_CACHE.set(hex, v);
+  }
+  return v;
 }
 
 export function rgbToU32(r, g, b, a = 255) {
@@ -39,8 +88,14 @@ export function rgbToU32(r, g, b, a = 255) {
 }
 
 export function hexToU32(hex) {
-  const [r, g, b] = hexToRgb(hex);
-  return rgbToU32(r, g, b, 255);
+  if (typeof hex === 'number') return hex;
+  let v = _HEX_U32_CACHE.get(hex);
+  if (v === undefined) {
+    const [r, g, b] = hexToRgb(hex);
+    v = rgbToU32(r, g, b, 255);
+    _HEX_U32_CACHE.set(hex, v);
+  }
+  return v;
 }
 
 export class PixelBuffer {
@@ -56,11 +111,24 @@ export class PixelBuffer {
     this.buf32.fill(hexToU32(hex));
   }
 
-  setPx(x, y, u32) {
+  setPx(x, y, col) {
     const ix = x | 0;
     const iy = y | 0;
     if (ix < 0 || ix >= this.w || iy < 0 || iy >= this.h) return;
-    this.buf32[iy * this.w + ix] = u32;
+    this.buf32[iy * this.w + ix] = typeof col === 'number' ? col : hexToU32(col);
+  }
+
+  shadePx(x, y, tintHex, strength) {
+    const ix = x | 0;
+    const iy = y | 0;
+    if (ix < 0 || ix >= this.w || iy < 0 || iy >= this.h || strength <= 0) return;
+    const [tr, tg, tb] = hexToRgb(tintHex);
+    const idx = (iy * this.w + ix) * 4;
+    const r = this.bytes[idx], g = this.bytes[idx + 1], b = this.bytes[idx + 2];
+    const s = clamp(strength, 0, 1);
+    this.bytes[idx]     = (r * (1 - s) + ((r * tr) / 255) * s) | 0;
+    this.bytes[idx + 1] = (g * (1 - s) + ((g * tg) / 255) * s) | 0;
+    this.bytes[idx + 2] = (b * (1 - s) + ((b * tb) / 255) * s) | 0;
   }
 
   blendPx(x, y, r, g, b, alpha) {
@@ -297,6 +365,7 @@ export class PixelBuffer {
     }
   }
 
+  // 平滑柔和半透明光晕
   softGlow(cx, cy, r, hex, maxAlpha = 0.38) {
     const [cr, cg, cb] = hexToRgb(hex);
     const icx = Math.round(cx);
@@ -317,6 +386,7 @@ export class PixelBuffer {
     }
   }
 
+  // 平滑柔和光锥（路灯、车灯、放映光柱）
   softCone(topX, topY, botY, topHalfW, botHalfW, hex, maxAlpha = 0.24) {
     const [cr, cg, cb] = hexToRgb(hex);
     const y0 = Math.max(0, Math.round(topY));
@@ -336,6 +406,7 @@ export class PixelBuffer {
     }
   }
 
+  // 斜向柔和光束
   softBeam(x0, y0, x1, y1, r0, r1, hex, maxAlpha = 0.22) {
     const [cr, cg, cb] = hexToRgb(hex);
     const minX = Math.max(0, Math.floor(Math.min(x0 - r0, x1 - r1)));
@@ -378,6 +449,20 @@ export class PixelBuffer {
     }
   }
 
+  ellipse(cx, cy, rx, ry, hex) {
+    const u32 = typeof hex === 'number' ? hex : hexToU32(hex);
+    const irx = Math.ceil(rx), iry = Math.ceil(ry);
+    const rx2 = rx * rx || 1, ry2 = ry * ry || 1;
+    const x0 = Math.round(cx), y0 = Math.round(cy);
+    for (let dy = -iry; dy <= iry; dy++) {
+      for (let dx = -irx; dx <= irx; dx++) {
+        if ((dx * dx) / rx2 + (dy * dy) / ry2 <= 1.0) {
+          this.setPx(x0 + dx, y0 + dy, u32);
+        }
+      }
+    }
+  }
+
   ellipseOutline(cx, cy, rx, ry, hex) {
     const u32 = typeof hex === 'number' ? hex : hexToU32(hex);
     const steps = Math.max(16, Math.round((rx + ry) * 4));
@@ -406,6 +491,95 @@ export class PixelBuffer {
             this.setPx(ix + rx * scale + sx, iy + ry * scale + sy, u32);
           }
         }
+      }
+    }
+  }
+
+  thickLine(x0, y0, x1, y1, r, hex) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+    const u32 = hexToU32(hex);
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      this.circle(lerp(x0, x1, f), lerp(y0, y1, f), r, u32);
+    }
+  }
+
+  castEllipseShadow(cx, cy, rx, ry, tintHex = '#334d63', strength = 0.45) {
+    const icx = Math.round(cx), icy = Math.round(cy);
+    const irx = Math.ceil(rx), iry = Math.ceil(ry);
+    const invRx2 = 1 / Math.max(0.25, rx * rx);
+    const invRy2 = 1 / Math.max(0.25, ry * ry);
+    for (let dy = -iry; dy <= iry; dy++) {
+      const py = icy + dy;
+      if (py < 0 || py >= this.h) continue;
+      const ny = dy * dy * invRy2;
+      for (let dx = -irx; dx <= irx; dx++) {
+        const d = dx * dx * invRx2 + ny;
+        if (d <= 1.0) {
+          const px = icx + dx;
+          if (px >= 0 && px < this.w) {
+            const edge = d > 0.72 ? (1 - d) / 0.28 : 1;
+            this.shadePx(px, py, tintHex, strength * edge);
+          }
+        }
+      }
+    }
+  }
+
+  fillPoly(pts, hex) {
+    if (pts.length < 3) return;
+    const u32 = hexToU32(hex);
+    let minY = this.h, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const y0 = Math.max(0, Math.floor(minY));
+    const y1 = Math.min(this.h - 1, Math.ceil(maxY));
+    const n = pts.length;
+    for (let py = y0; py <= y1; py++) {
+      const sy = py + 0.5;
+      const xs = [];
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi <= sy && yj > sy) || (yj <= sy && yi > sy)) {
+          xs.push(xi + ((sy - yi) / (yj - yi)) * (xj - xi));
+        }
+      }
+      xs.sort((a, b) => a - b);
+      const row = py * this.w;
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const ax = Math.max(0, Math.ceil(xs[k] - 0.5));
+        const bx = Math.min(this.w - 1, Math.floor(xs[k + 1] - 0.5));
+        for (let px = ax; px <= bx; px++) this.buf32[row + px] = u32;
+      }
+    }
+  }
+
+  shadePoly(pts, tintHex = '#385266', strength = 0.45) {
+    if (pts.length < 3) return;
+    let minY = this.h, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    const y0 = Math.max(0, Math.floor(minY));
+    const y1 = Math.min(this.h - 1, Math.ceil(maxY));
+    const n = pts.length;
+    for (let py = y0; py <= y1; py++) {
+      const sy = py + 0.5;
+      const xs = [];
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi <= sy && yj > sy) || (yj <= sy && yi > sy)) {
+          xs.push(xi + ((sy - yi) / (yj - yi)) * (xj - xi));
+        }
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const ax = Math.max(0, Math.ceil(xs[k] - 0.5));
+        const bx = Math.min(this.w - 1, Math.floor(xs[k + 1] - 0.5));
+        for (let px = ax; px <= bx; px++) this.shadePx(px, py, tintHex, strength);
       }
     }
   }

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Personal Story Pixel MV 离线原生 1080p 渲染器（零 HTTP 端口依赖，100% 兼容沙盒）
+Personal Story Pixel MV (v3.0) 离线原生 1080p 渲染器 & 单文件离线预览生成器（零 HTTP 端口依赖）
 用法：
-  1. 快速导出关键帧样图进行视觉验收（强烈建议先跑这一步！）：
+  1. 1 秒生成零服务器、双击浏览器即看的离线预览播放器（方便非技术客户浏览）：
+     python3 render_mv.py --build-preview
+  2. 快速导出全场景关键帧样图进行 100% 视觉自检（强烈建议先跑这一步！）：
      python3 render_mv.py --stills-only --stills "3.5,18.0,45.0,96.0"
-  2. 合成原曲音频并导出 1920x1080 30fps 成品 MP4（自动带末尾 3 秒音频淡出）：
-     python3 render_mv.py --fps 30 --duration 100.0 --audio song.m4a --offset 0.0 --out MV_成品.mp4
+  3. 合成原曲音频并导出 1920x1080 30fps 成品 MP4（自动检测同目录 song_audio.m4a，带末尾 3 秒淡出）：
+     python3 render_mv.py --fps 30 --duration 100.0 --audio song_audio.m4a --out MV_成品.mp4
 """
 
 import argparse
@@ -20,15 +22,15 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent
 
 
-def build_bundled_html() -> str:
-    """将模块化 JS 拼装为单页 HTML，避免离线渲染依赖本地 HTTP 端口（自动兼容 320x180 与 480x270 HD 引擎及多幕拆分）"""
+def collect_bundled_js() -> str:
+    """将模块化 JS 剥离 import/export 后按依赖顺序拼装（自动兼容 320x180 / 480x270 / painterly_kit / 多幕拆分）"""
     js_files = []
     if (ROOT / "engine_hd.js").exists() and not (ROOT / "engine.js").exists():
         js_files.append("engine_hd.js")
     else:
         js_files.append("engine.js")
     js_files.append("lrc.js")
-    for opt in ["scene_kit.js", "sprites.js", "art_props.js"]:
+    for opt in ["scene_kit.js", "painterly_kit.js", "sprites.js", "art_props.js"]:
         if (ROOT / opt).exists():
             js_files.append(opt)
     for act_file in sorted(ROOT.glob("scenes_act*.js")):
@@ -41,8 +43,11 @@ def build_bundled_html() -> str:
         src = re.sub(r"^\s*import\s+[\s\S]*?from\s+['\"][^'\"]+['\"];?\s*$", "", src, flags=re.M)
         src = re.sub(r"\bexport\s+(?=(const|let|var|function|class)\b)", "", src)
         chunks.append(f"// ===== {name} =====\n{src}")
-    bundle_js = "\n\n".join(chunks)
+    return "\n\n".join(chunks)
 
+
+def build_bundled_html() -> str:
+    bundle_js = collect_bundled_js()
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head><meta charset="UTF-8"><style>
@@ -78,19 +83,160 @@ window.renderAtTime(0);
 </body></html>"""
 
 
+def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双击预览版") -> str:
+    """生成零服务器、双击即看的离线单文件播放器（纯 Python 标准库，零外部依赖！）"""
+    bundle_js = collect_bundled_js()
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <style>
+    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+    body {{
+      background: #0b0e1c; color: #eef2fa;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 16px; gap: 12px;
+    }}
+    .stage {{ width: 100%; max-width: 1080px; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #2a3359; box-shadow: 0 18px 50px rgba(0,0,0,0.45); }}
+    canvas#display {{ width: 100%; height: 100%; display: block; image-rendering: pixelated; }}
+    .controls {{ width: 100%; max-width: 1080px; background: #131830; border: 1px solid #2a3359; border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }}
+    .row {{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
+    button, label.btn {{ background: #20294d; color: #eef2fa; border: 1px solid #394780; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }}
+    button.primary {{ background: #6b46a8; border-color: #9b73e0; font-weight: 600; }}
+    input[type="range"] {{ flex: 1; min-width: 180px; accent-color: #f2bc6d; }}
+    input[type="file"] {{ display: none; }}
+    .time {{ font-variant-numeric: tabular-nums; font-size: 13px; color: #d4dcf5; min-width: 120px; text-align: right; }}
+    .hint {{ font-size: 12px; color: #9aa7cf; }}
+  </style>
+</head>
+<body>
+  <div class="stage"><canvas id="display" width="1920" height="1080"></canvas></div>
+  <div class="controls">
+    <div class="row">
+      <button id="playBtn" class="primary">▶ 播放 / 暂停</button>
+      <button id="resetBtn">↺ 重头</button>
+      <input id="scrubber" type="range" min="0" max="100" step="0.05" value="0" />
+      <span class="time" id="timeText">00:00.0 (0.0s)</span>
+    </div>
+    <div class="row">
+      <button id="saveFrameBtn">📸 保存当前画面 PNG</button>
+      <label class="btn" for="audioFile">🎵 手动选择音频</label>
+      <input id="audioFile" type="file" accept="audio/*" />
+      <span class="hint">💡 拖动进度条看到想微调的画面，记下右侧秒数发给你的 AI 助手即可！</span>
+    </div>
+  </div>
+  <audio id="userAudio" src="./song_audio.m4a" preload="auto"></audio>
+  <script>
+{bundle_js}
+
+    const display = document.getElementById('display');
+    const dctx = display.getContext('2d');
+    dctx.imageSmoothingEnabled = false;
+    const pixCanvas = document.createElement('canvas');
+    pixCanvas.width = W; pixCanvas.height = H;
+    const pctx = pixCanvas.getContext('2d');
+    const pb = new PixelBuffer(W, H);
+
+    function renderAtTime(t) {{
+      const ct = Math.max(0, Math.min(MV_DURATION, t));
+      renderFrame(pb, ct);
+      pctx.putImageData(pb.imgData, 0, 0);
+      dctx.imageSmoothingEnabled = false;
+      dctx.clearRect(0, 0, display.width, display.height);
+      dctx.drawImage(pixCanvas, 0, 0, display.width, display.height);
+      drawOverlay(dctx, ct);
+    }}
+
+    const scrubber = document.getElementById('scrubber');
+    const playBtn = document.getElementById('playBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const saveFrameBtn = document.getElementById('saveFrameBtn');
+    const timeText = document.getElementById('timeText');
+    const userAudio = document.getElementById('userAudio');
+    scrubber.max = String(MV_DURATION);
+
+    let playing = false, curT = 0, lastTs = 0, hasAudio = true;
+    const fmt = s => `${{String(Math.floor(s / 60)).padStart(2, '0')}}:${{(s % 60).toFixed(1).padStart(4, '0')}}`;
+    function syncUI() {{
+      scrubber.value = curT.toFixed(2);
+      timeText.textContent = `${{fmt(curT)}} (${{curT.toFixed(1)}}s)`;
+    }}
+    function seekTo(sec) {{
+      curT = Math.max(0, Math.min(MV_DURATION, sec));
+      if (hasAudio) {{ try {{ userAudio.currentTime = curT; }} catch (_) {{}} }}
+      renderAtTime(curT);
+      syncUI();
+    }}
+
+    userAudio.addEventListener('error', () => {{ hasAudio = false; }});
+    document.getElementById('audioFile').addEventListener('change', e => {{
+      const f = e.target.files?.[0]; if (!f) return;
+      userAudio.src = URL.createObjectURL(f); hasAudio = true;
+    }});
+    playBtn.onclick = () => {{
+      playing = !playing;
+      playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放 / 暂停';
+      if (playing) {{
+        lastTs = performance.now();
+        if (hasAudio) {{ try {{ userAudio.currentTime = curT; }} catch (_) {{}} userAudio.play().catch(() => {{}}); }}
+        requestAnimationFrame(loop);
+      }} else if (hasAudio) userAudio.pause();
+    }};
+    resetBtn.onclick = () => {{ if (playing) playBtn.click(); seekTo(0); }};
+    scrubber.oninput = () => seekTo(parseFloat(scrubber.value));
+    saveFrameBtn.onclick = () => {{
+      const a = document.createElement('a');
+      a.download = `mv_${{curT.toFixed(1)}}s.png`;
+      a.href = display.toDataURL('image/png');
+      a.click();
+    }};
+    function loop(now) {{
+      if (!playing) return;
+      curT = (hasAudio && !userAudio.paused) ? userAudio.currentTime : curT + (now - lastTs) / 1000;
+      lastTs = now;
+      if (curT >= MV_DURATION) {{ playing = false; playBtn.textContent = '▶ 播放 / 暂停'; curT = MV_DURATION; }}
+      renderAtTime(curT);
+      syncUI();
+      if (playing) requestAnimationFrame(loop);
+    }}
+    window.renderAtTime = renderAtTime;
+    seekTo(0);
+  </script>
+</body>
+</html>"""
+
+
 def main():
     parser = argparse.ArgumentParser(description="渲染 Personal Story 像素 MV 为原生 1080p MP4")
     parser.add_argument("--fps", type=int, default=30, help="帧率（默认 30）")
     parser.add_argument("--duration", type=float, default=100.0, help="总时长秒数")
-    parser.add_argument("--audio", type=str, default=None, help="原曲音频路径（MP3/M4A/WAV）")
+    parser.add_argument("--audio", type=str, default=None, help="原曲音频路径（默认自动检测同目录 song_audio.m4a）")
+    parser.add_argument("--no-audio", action="store_true", help="导出无声纯画面 MP4")
     parser.add_argument("--offset", type=float, default=0.0, help="音频起始偏移秒数")
     parser.add_argument("--out", type=str, default=None, help="输出 MP4 路径")
+    parser.add_argument("--build-preview", action="store_true", help="1 秒生成离线双击即看的 双击直接预览MV.html")
     parser.add_argument("--stills-only", action="store_true", help="仅导出关键帧 PNG 样图")
     parser.add_argument("--stills", type=str, default="3.5,20.0,50.0,95.0", help="逗号分隔的关键帧时间点秒数")
     args = parser.parse_args()
 
+    if args.build_preview:
+        preview_out = ROOT / "双击直接预览MV.html"
+        preview_out.write_text(build_offline_player_html(), encoding="utf-8")
+        print(f"[DONE] 已生成离线双击预览播放器：{preview_out} ({preview_out.stat().st_size / 1024:.1f} KB)")
+        return
+
+    audio_path = None
+    if not args.no_audio:
+        if args.audio:
+            audio_path = args.audio
+        elif (ROOT / "song_audio.m4a").exists():
+            audio_path = str(ROOT / "song_audio.m4a")
+
     out_path = Path(args.out) if args.out else (
-        ROOT / ("pixel_mv_final.mp4" if args.audio else "pixel_mv_silent.mp4")
+        ROOT / ("pixel_mv_final.mp4" if audio_path else "pixel_mv_silent.mp4")
     )
 
     html = build_bundled_html()
@@ -133,11 +279,11 @@ def main():
             "-framerate", str(args.fps),
             "-i", "-",
         ]
-        if args.audio:
+        if audio_path:
             cmd += [
                 "-ss", str(max(0.0, args.offset)),
                 "-t", str(args.duration),
-                "-i", args.audio,
+                "-i", audio_path,
             ]
         cmd += [
             "-c:v", "libx264",
@@ -146,7 +292,7 @@ def main():
             "-pix_fmt", "yuv420p",
             "-movflags", "+faststart",
         ]
-        if args.audio:
+        if audio_path:
             fade_st = max(0.0, args.duration - 3.0)
             cmd += ["-af", f"afade=t=out:st={fade_st:.2f}:d=3.0", "-c:a", "aac", "-b:a", "192k", "-shortest"]
         cmd.append(str(out_path))
