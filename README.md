@@ -37,32 +37,6 @@
 
 ---
 
-## 🚀 v3.1 商业长片实战 × 物理大气后处理升级（从第一稿起即达电影画质！）
-
-历经 42 场景、3 分 46 秒真实商业定制 MV 全流程实战打磨，并深度吸收顶尖像素动画「`Dry Base` → 物理大气后处理」两遍渲染心法，**v3.1** 将所有核心工艺升级为默认内置能力（详见 [`CHANGELOG.md`](./CHANGELOG.md)）：
-- **物理大气后处理着色器（v3.1 新增！）**：直接在 `templates/engine.js` 与 `templates/engine_hd.js` 原生内置 **真·像素缓冲区镜像水洼倒影（`applyPuddleReflection`：自动 1:1 镜像上方灯笼/建筑/暖帘 + 水平波纹 + 雨滴扩散涟漪）**、**叠加态暖光溢散（`applyAdditiveBloom`：烘暖木墙砖纹不发灰）** 与 **多层景深物理斜雨（`drawCinematicRain`：头亮尾淡雨丝 + 屋檐/地面溅花 + 暖灯区染金）**；
-- **默认全片启用「丰满手绘光影引擎」**：不再当后期可选项！无论选用 `480×270`（`templates/engine_hd.js`）还是 `320×180`（`templates/engine.js` + `templates/painterly_kit.js`），从第一稿起所有户外/街景/旅途/地标即内置 **2.5D 斜向透视、FBM 有机地形、暖亮×冷暗大片光影带、统一方向长投影、4 阶雕塑树冠、纯水平水波倒影与前景暗剪影框景**；
-- **歌词意象 × 个人故事双层强对轨**：分镜表强制新增「歌词意象视觉锚点」列，让每一秒回忆都与当下唱到的意象（晨光、梧桐叶、落雨、夕阳白鸽、漂泊等）自然共振；
-- **实景先查后画 & 零模板偷懒复用**：真实大学校门、城市街道、App 界面、特色店铺与萌宠先联网调研再落笔，绝不套壳复用同一套室内/舞台布局；
-- **主角定妆前置门禁 & 自然演技**：铺场景前先出主角定妆样图确认；严禁闲杂路人抢戏、严禁角色机械原地上下弹跳或左右横滑；特写一律原版整数倍缩放保持 100% 脸部一致；
-- **100% 全场景无死角自我挑刺门禁**：Phase 6 从抽查升级为覆盖全片每一场景的逐帧自检，在交付前自动消灭 `shadePoly` 投影打结、斜坡黑缝、双峰接缝、物理常识与气泡指错人等一切瑕疵；
-- **零门槛客户交付包**：`render_mv.py --build-preview` 1 秒生成无需服务器的双击离线播放器，配合 `AGENTS.md` 即可打包发给不懂代码的客户直接预览或交给她的 AI 自由微调；
-- **离线渲染 6× 提速**：`display.toDataURL("image/png")` 直出管线（`45–53 fps`，3 分 46 秒全片 1080p 仅需 ~2 分半钟，零截图超时）。
-
-<p align="center">
-  <img src="./assets/compare_rainy_night_v31.png" alt="v3.1 Dry Base vs Rainy Night 物理大气后处理实机效果对比" width="880" />
-  <br />
-  <sub>▲ <b>v3.1 原生像素着色器实机直出</b>：左为 <code>Dry Base</code> 干地底图，右为叠加 <code>applyAdditiveBloom</code> + <code>applyPuddleReflection</code> + <code>drawCinematicRain</code> 后的雨夜大气成片</sub>
-  <br /><br />
-  <img src="./assets/compare_chengde.png" alt="承德草原 320x180 vs 480x270 丰满画质升级对比" width="880" />
-  <br /><br />
-  <img src="./assets/compare_island.png" alt="海岛滩涂 320x180 vs 480x270 丰满画质升级对比" width="880" />
-  <br /><br />
-  <img src="./assets/compare_stockholm.png" alt="斯德哥尔摩夕阳 320x180 vs 480x270 丰满画质升级对比" width="880" />
-</p>
-
----
-
 ## 🖼️ 真实成片展示：《带我走》闺蜜专属定制 MV
 
 以下 8 张截图均直接截取自本 Skill 创作并渲染的 1080p 成品 [`assets/demo_take_me_away_mv.mp4`](./assets/demo_take_me_away_mv.mp4)（歌曲：杨丞琳《带我走》，送给闺蜜的 104 秒定制故事）：
@@ -144,11 +118,18 @@
 | --- | --- | --- |
 | **天空与水面** | 生硬平直的横向色带条纹 | `pb.ditherSky(..., 12)` 12 级相邻色阶 **4×4 Ordered Bayer 丝绒编织渐变** |
 | **圆形器物与星云** | 扁平纯色圆、生硬线条 | `pb.ditherCircle` 瓷釉径向抖动明月/表盘 + `pb.ditherDiagonalBand(..., maxY)` 斜向淡出星云带 |
-| **光晕与光锥** | 高对比 Bayer 黄色麻点 | 严格区分：光效一律使用平滑半透明 `pb.softGlow` / `pb.softCone` / `pb.softBeam` |
+| **光晕与光锥** | 高对比 Bayer 黄色麻点或发灰白片 | 严格区分：平滑半透明 `pb.softGlow` / `pb.softCone` + 暖光叠加溢散 `pb.applyAdditiveBloom` |
+| **雨夜与倒影** | 几条敷衍横线假装水面倒影 | 真实像素缓冲区镜像 `pb.applyPuddleReflection`（水波+涟漪）+ 多景深斜雨 `pb.drawCinematicRain` |
 | **物体描边** | 万物死黑 `#000000` 显僵硬 | **色相偏移描边**：夜空人物用深暮紫 `#241838`，暖木用深褐 `#5c3c1e`，云朵无黑边只加天空色底影 |
-| **景深构图** | 人物呆板站平地、缺层次 | **三层纵深 + 前景锚点**：45–60% 呼吸感天空 + 1px 月光屋顶沿天际线 + 砖墙/灯串前景锚定 |
+| **景深构图** | 人物呆板站平地、缺层次 | **三层纵深 + 丰满手绘光影**：FBM 有机地形、2.5D 透视、统一方向长投影、4 阶雕塑树冠与前景暗剪影 |
 | **色彩统一** | 孤独片段乱加发灰滤镜显脏 | 内置 **8 套大师级色板 `PALETTES`**（莫兰迪暮紫 × 马卡龙柔彩）+ 帧尾 `pb.applyFilmVignette(0.18)` |
 | **人物与动作** | 火柴人、5 秒一动不动很无聊 | 5 种通用发型（长发/短发/男生/高马尾/丸子头）+ 正/背影/双人舞模板 + **单镜头 3 段递进微编舞** |
+
+<p align="center">
+  <img src="./assets/compare_rainy_night_v31.png" alt="Dry Base vs Rainy Night 像素大气着色器效果对比" width="840" />
+  <br />
+  <sub>▲ 原生像素着色器实机效果：左为干地底图，右为叠加 <code>applyAdditiveBloom</code> + <code>applyPuddleReflection</code> + <code>drawCinematicRain</code> 后的雨夜成片</sub>
+</p>
 
 ---
 
