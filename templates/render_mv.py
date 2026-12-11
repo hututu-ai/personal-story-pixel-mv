@@ -9,6 +9,7 @@ Personal Story Pixel MV 离线原生 1080p 渲染器（零 HTTP 端口依赖，1
 """
 
 import argparse
+import base64
 import os
 import re
 import subprocess
@@ -20,11 +21,20 @@ ROOT = Path(__file__).resolve().parent
 
 
 def build_bundled_html() -> str:
-    """将模块化 JS 拼装为单页 HTML，避免离线渲染依赖本地 HTTP 端口"""
-    js_files = ["engine.js", "lrc.js"]
-    if (ROOT / "scene_kit.js").exists():
-        js_files.append("scene_kit.js")
-    js_files += ["sprites.js", "scenes.js"]
+    """将模块化 JS 拼装为单页 HTML，避免离线渲染依赖本地 HTTP 端口（自动兼容 320x180 与 480x270 HD 引擎及多幕拆分）"""
+    js_files = []
+    if (ROOT / "engine_hd.js").exists() and not (ROOT / "engine.js").exists():
+        js_files.append("engine_hd.js")
+    else:
+        js_files.append("engine.js")
+    js_files.append("lrc.js")
+    for opt in ["scene_kit.js", "sprites.js", "art_props.js"]:
+        if (ROOT / opt).exists():
+            js_files.append(opt)
+    for act_file in sorted(ROOT.glob("scenes_act*.js")):
+        js_files.append(act_file.name)
+    if (ROOT / "scenes.js").exists():
+        js_files.append("scenes.js")
     chunks = []
     for name in js_files:
         src = (ROOT / name).read_text(encoding="utf-8")
@@ -106,9 +116,9 @@ def main():
             stills_dir.mkdir(exist_ok=True)
             sample_times = [float(x.strip()) for x in args.stills.split(",") if x.strip()]
             for t in sample_times:
-                page.evaluate("t => window.renderAtTime(t)", t)
+                b64 = page.evaluate('t => { window.renderAtTime(t); return display.toDataURL("image/png").slice(22); }', t)
                 fname = stills_dir / f"frame_{t:05.1f}s.png"
-                page.screenshot(path=str(fname), type="png")
+                fname.write_bytes(base64.b64decode(b64))
                 print(f"[STILL] 已保存 {fname.name}")
             browser.close()
             return
@@ -146,10 +156,9 @@ def main():
         try:
             for idx in range(total_frames):
                 cur_t = idx / args.fps
-                page.evaluate("t => window.renderAtTime(t)", cur_t)
-                png_bytes = page.screenshot(type="png")
-                proc.stdin.write(png_bytes)
-                if (idx + 1) % (args.fps * 10) == 0 or idx + 1 == total_frames:
+                b64 = page.evaluate('t => { window.renderAtTime(t); return display.toDataURL("image/png").slice(22); }', cur_t)
+                proc.stdin.write(base64.b64decode(b64))
+                if (idx + 1) % (args.fps * 15) == 0 or idx + 1 == total_frames:
                     elapsed = time.time() - t0
                     pct = (idx + 1) / total_frames * 100
                     print(f"[PROGRESS] {idx + 1}/{total_frames} ({pct:.1f}%) - 耗时 {elapsed:.1f}s")

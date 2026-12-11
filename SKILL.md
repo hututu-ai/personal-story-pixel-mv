@@ -91,29 +91,31 @@ Phase 7 原生 1080p 带原声离线渲染 & 局部精修迭代
 
 ## Phase 4：初始化像素工程与定制主角
 
-1. 从本 Skill 的 `templates/` 目录完整拷贝 6 个即用工程文件到用户的 MV 工作目录（拷贝完毕即可直接 `--stills-only` 跑通！注：若终端沙盒无法直接 `cp ~/.agents/skills`，直接用 `read_file` + `write_file` 写入工作目录即可）：
-   - [templates/engine.js](./templates/engine.js) — `320×180` 原生 Uint32 帧缓冲引擎（含 12 级丝绒 `ditherSky`、`ditherRect`、`ditherCircle`、带 `maxY` 淡出的 `ditherDiagonalBand`、`applyFilmVignette` 及平滑 `softGlow` / `softCone` / `softBeam`）
-   - [templates/scene_kit.js](./templates/scene_kit.js) — **手绘插画级场景组件库**（内置 8 套大师级色板 `PALETTES`、圆角色相偏移描边 `outlinedBox`、三色阶砖墙、带月光沿的分层天际线、陨石坑明月、十字星辉、三层柔彩云、水平云丝、发光小彩灯串、径向抖动复古时钟、悬浮溶解拍立得）
-   - [templates/sprites.js](./templates/sprites.js) — **通用 Q 版人物与电影级道具库**（支持 `long / short / boy / ponytail / bun` 5 种发型与自定义发色/服饰/眼镜、背影奔跑 `drawChibiBack`、电影致敬双人舞 `drawDancePartner`、大黄伞、音符、复古拍立得机身）
-   - [templates/lrc.js](./templates/lrc.js) — 单句一行歌词时间轴 + **统一 `drawOverlay(dctx, t)` 单一真相源**（同时供 `index.html` 与 `render_mv.py` 调用，改一次两处自动同步！）
-   - [templates/scenes.js](./templates/scenes.js) — **黄金起手场景骨架**（已内含宇宙孤点开场 + 海边暮紫《La La Land》三段舞 + 夕阳拍立得无损吐纸大结局，在此基础上扩展/替换中段专属故事即可！）
-   - [templates/index.html](./templates/index.html) & [templates/render_mv.py](./templates/render_mv.py) — 原生 1080p 交互预览器与**零 HTTP 端口离线渲染器**（自动打包全部 JS，100% 兼容沙盒，支持 `--stills-only --stills "3.5,15.0,26.0"` 快速验货与末尾 3 秒音频淡出）
-2. 按 Phase 1 访谈结果定制每位主角的发型、发色、服饰与背影形态。**不要擅自加入用户未要求的宠物/吉祥物**。
+1. 从本 Skill 的 `templates/` 目录选择并拷贝工程模板到用户的 MV 工作目录（支持 **经典复古 `320×180` (6×)** 与 **v2.0 丰满手绘高精 `480×270` (4×，画幅信息量 ×2.25，强烈推荐复杂风景/建筑/商业定制 MV！)** 两种分辨率模式）：
+   - [templates/engine_hd.js](./templates/engine_hd.js) — **v2.0 `480×270` 丰满手绘光影像素引擎**（内置 FBM 有机曲线地形、多边形光栅 `fillPoly`、色相偏移正片叠底长投影 `shadePoly` / `castEllipseShadow`、平底手绘柔彩云 `drawPainterlyCloud`、4 阶雕塑感苍松/分层树冠 `drawSculptedFoliagePuff` / `drawCoastalPine`、多面苔藓礁石 `drawSculptedRock`、三瓣草簇与野花、前景暗剪影草浪框景 `drawForegroundSilhouetteGrass`、2.5D 透视鹅卵石路与高精主角 `drawHeroHD`）
+   - [templates/engine.js](./templates/engine.js) — 经典 `320×180` 原生 Uint32 帧缓冲引擎（含 12 级丝绒 `ditherSky`、`ditherRect`、`ditherCircle`、带 `maxY` 淡出的 `ditherDiagonalBand`、`applyFilmVignette` 及平滑 `softGlow` / `softCone` / `softBeam`）
+   - [templates/scene_kit.js](./templates/scene_kit.js) — 手绘插画级场景组件库（内置 8 套大师级色板 `PALETTES`、圆角色相偏移描边 `outlinedBox`、三色阶砖墙、带月光沿的分层天际线、陨石坑明月、十字星辉、三层柔彩云、发光小彩灯串、径向抖动复古时钟、悬浮溶解拍立得）
+   - [templates/sprites.js](./templates/sprites.js) — 通用 Q 版人物与电影级道具库（支持 5 种发型、自定义发色/服饰/眼镜、背影奔跑、电影致敬双人舞、复古拍立得机身；特写镜头严禁另画不同画风大头人，统一通过整数倍缩放保持 100% 角色一致！）
+   - [templates/lrc.js](./templates/lrc.js) — 单句一行歌词时间轴 + **统一 `drawOverlay(dctx, t)` 单一真相源**（同时供 `index.html` 与 `render_mv.py` 调用；支持温润奶油手账风气泡，默认不加右上角章节水印）
+   - [templates/scenes.js](./templates/scenes.js) — 黄金起手场景骨架（长篇 3 分钟以上 MV 建议按幕拆分为 `scenes_act1.js`..`scenes_act5.js`，`render_mv.py` 已自动发现并按序打包！）
+   - [templates/index.html](./templates/index.html) & [templates/render_mv.py](./templates/render_mv.py) — 原生 1080p 交互预览器与 **v2.0 高速离线渲染器**（采用 `display.toDataURL("image/png")` 直出管线，较旧版截图模式**提速 6 倍、约 45–53 fps、彻底杜绝 Headless Chrome 30 秒截图超时**，支持 `--stills-only` 与末尾 3 秒音频淡出）
+2. 按 Phase 1 访谈结果定制每位主角的发型、发色、服饰与背影形态。**先定妆发样图确认后再批量铺场，不要擅自加入用户未要求的宠物/吉祥物或无关路人**。
 
 ---
 
-## Phase 5：场景绘制与手绘级像素美学工艺
+## Phase 5：场景绘制与手绘级像素美学工艺（12 大丰满画质法则）
 
-编写 `scenes.js` 时，务必先阅读三份核心工艺文档，并直接复用 `scene_kit.js` 与 `sprites.js` 中的色板与组件：
-- **[references/pixel-art-aesthetics-guide.md](./references/pixel-art-aesthetics-guide.md)**（手绘插画级 7 大美学法则）
+编写场景前，务必先阅读三份核心工艺文档，严格执行 **12 大美学铁律**：
+- **[references/pixel-art-aesthetics-guide.md](./references/pixel-art-aesthetics-guide.md)**（手绘插画级 12 大美学法则，含 v2.0 丰满画质升级心法）
 - **[references/scene-recipes.md](./references/scene-recipes.md)**（8 套高分导演分镜配方与电影名场面编舞）
-- **[references/visual-craft-checklist.md](./references/visual-craft-checklist.md)**（避坑与工程自检清单）
+- **[references/visual-craft-checklist.md](./references/visual-craft-checklist.md)**（视觉工艺与防穿帮工程自检清单）
 
-关键硬约束：
-- 天空/水面/墙面/路面一律用 `ditherSky` / `ditherRect` / `ditherCircle` 做出手绘级编织肌理，斜向星云带务必传 `maxY` 柔和淡出防止深紫噪点落入暖粉地平线，每帧结尾叠加 `pb.applyFilmVignette(0.18)`；灯光光晕/光锥一律用平滑半透明 `softGlow` / `softCone` / `softBeam`。
-- 严格把控前景/人物/中景/背景的遮挡层次（料理岛台/餐桌/小船船身挡住下半身，镜面反射先画倒影再覆半透明玻璃膜，拍立得吐纸用 `pb.buf32.slice` 无损裁剪避免天空色阶接缝）。
-- 所有场景道具必须一眼可辨（健身房高位下拉配重塔+滑轮钢索、真实电影片名/综艺/酒吧招牌/KTV 歌名、电影致敬服装与路灯长椅）。
-- 打包器会把 `engine.js / lrc.js / scene_kit.js / sprites.js / scenes.js` 拼入同一脚本作用域，**切勿在不同文件重复声明同名顶层函数或常量**（如 `outlinedBox` 统一由 `scene_kit.js` 提供）。
+v2.0 核心硬约束：
+- **彻底治愈“横版纸片舞台病”**：优先用 **2.5D 斜向透视**（斜向海岸/栈道/石板路/S 形山径）+ **四层纵深前景暗剪影框景**（底端摇曳深色草浪、角落垂枝、礁石/石灯笼）取代死板水平地平线；
+- **光影塑形 × 统一长阴影**：拒绝给自然风景套 `outlinedBox` 黑边框，改用色相偏移暖亮面 × 冷暗面大片光影斜切，并用 `shadePoly` / `castEllipseShadow` 朝统一太阳方向投射长影；
+- **零空白地面 + 4 阶雕塑感树冠**：草地配草簇野花芦苇、道路配近大远小鹅卵石、木栈道配严格裁剪的多边形木板拼缝，树木必用 4 阶色相偏移云簇针叶/阔叶，水面反光必须纯水平拉伸绝不画斜纹；
+- **真实实景调研 & 零模板复用**：不同地标/店铺/高校/室内场景严禁偷懒套同一套布局，先查真实建筑特征再逐场搭建；
+- 打包器会把所有模块 JS 拼入同一脚本作用域，**切勿在不同文件重复声明同名顶层函数或常量**。
 
 ---
 

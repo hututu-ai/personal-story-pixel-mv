@@ -36,6 +36,24 @@
 
 ---
 
+## 🚀 v2.0 丰满手绘光影引擎升级（`320×180` → `480×270` 实测同框对比）
+
+为了让纯代码像素画跨入独立游戏 / 吉卜力手绘电影质感，v2.0 新增了 **`templates/engine_hd.js`（`480×270` 精确 `4×` 无损放大至 1080p，画幅细节量 ×2.25）** 与 **12 大丰满画质铁律**：
+- **2.5D 斜向透视与四层纵深框景**：打破平直地平线，加入斜向海岸、高架木栈道、S 形草坡小径与底端深色前景草浪/垂枝剪影；
+- **色相偏移暖亮面 × 冷暗面 + 统一方向正片叠底长阴影**：用阳光斜切光带与投射长影塑形，告别死板黑框；
+- **零空白地面 + 4 阶雕塑感分层树冠**：近大远小鹅卵石斜街、严格裁剪的原木拼板缝、三瓣草簇野花、4 阶松针/阔叶云簇；
+- **离线渲染 6× 提速**：`render_mv.py` 升级为 `display.toDataURL("image/png")` 直出管线（`45–53 fps`，3 分 46 秒全片 1080p 仅需 ~2 分 15 秒，零截图超时）。
+
+<p align="center">
+  <img src="./assets/compare_chengde.png" alt="承德草原 320x180 vs 480x270 丰满画质升级对比" width="880" />
+  <br /><br />
+  <img src="./assets/compare_island.png" alt="海岛滩涂 320x180 vs 480x270 丰满画质升级对比" width="880" />
+  <br /><br />
+  <img src="./assets/compare_stockholm.png" alt="斯德哥尔摩夕阳 320x180 vs 480x270 丰满画质升级对比" width="880" />
+</p>
+
+---
+
 ## 🖼️ 真实成片展示：《带我走》闺蜜专属定制 MV
 
 以下 8 张截图均直接截取自本 Skill 创作并渲染的 1080p 成品 [`assets/demo_take_me_away_mv.mp4`](./assets/demo_take_me_away_mv.mp4)（歌曲：杨丞琳《带我走》，送给闺蜜的 104 秒定制故事）：
@@ -192,18 +210,20 @@ personal-story-pixel-mv/
 ├── LICENSE                                 # MIT 开源协议
 ├── references/                             # 导演与像素美术核心参考文档
 │   ├── director-interview-guide.md         # 导演前期访谈指南（1/2/多人故事与彩蛋挖掘）
-│   ├── pixel-art-aesthetics-guide.md       # 独立手绘级像素 MV 美学圣经（7 大法则）
+│   ├── pixel-art-aesthetics-guide.md       # 独立手绘级像素 MV 美学圣经（v2.0 12 大法则）
 │   ├── scene-recipes.md                    # 8 套高分分镜配方、歌词隐喻表与电影致敬编舞
-│   └── visual-craft-checklist.md           # 视觉工艺与工程避坑自检清单
+│   └── visual-craft-checklist.md           # 视觉工艺与防穿帮工程自检清单
 ├── templates/                              # 经过冷启动实测的 1080p 黄金工程模板
-│   ├── engine.js                           # 320×180 原生像素帧缓冲 + 4×4 Bayer 渐变/光效引擎
+│   ├── engine_hd.js                        # v2.0 480×270 丰满手绘光影引擎（2.5D/长阴影/雕塑树冠/前景草浪）
+│   ├── engine.js                           # 经典 320×180 原生像素帧缓冲 + 4×4 Bayer 渐变/光效引擎
 │   ├── scene_kit.js                        # 8 套大师色板 + 砖墙/天际线/月亮/彩云/灯串/时钟组件
 │   ├── sprites.js                          # 5 种发型通用 Q 版人物 + 背影奔跑 + 双人舞 + 拍立得道具
 │   ├── lrc.js                              # 单句一行歌词时间轴 + 统一 drawOverlay 单一真相源
 │   ├── scenes.js                           # 黄金 3 幕可运行起手骨架（宇宙孤点/海边舞/拍立得结局）
 │   ├── index.html                          # 浏览器实时 1080p 交互预览器
-│   └── render_mv.py                        # 零 HTTP 端口离线 1080p MP4 渲染器（带自检报错拦截）
+│   └── render_mv.py                        # v2.0 6× 提速离线 1080p MP4 渲染器（Canvas toDataURL 直出）
 └── assets/                                 # 真实作品展示素材
+    ├── compare_*.png                       # 3 张 v2.0 丰满画质引擎 Before/After 1080p 同框对比图
     ├── demo_preview.gif                    # 精华高光动图预览（955 KB）
     ├── demo_take_me_away_mv.mp4            # 完整 104 秒 1080p 带原声成片 Demo
     └── 01_*.png ~ 08_*.png                 # 8 张 1080p 关键场景高清截图
