@@ -52,13 +52,14 @@
 
 ---
 
-## 支柱 5：Niwa 2.5D 轴测悬浮箱庭 × 像素焰烟（打破视角疲劳）
+## 支柱 5：Niwa 2.5D 轴测悬浮箱庭 × 像素焰烟（满画幅丰满构图，严禁孤岛漂空蓝屏！）
 
-不要整支 MV 从头到尾都是平视横版！在展现“整片校园、老家院落、同居街区、回忆地图”时，穿插 1–2 镜 **2.5D 轴测俯视悬浮箱庭**：
-- 用 `drawIsoDioramaIsland` 画出悬浮菱形草岛（锯齿石灰岩悬崖切面 + FBM 苔藓草地 + 高频 1px 四色野花散点 + 蜿蜒碎石土路）；
-- 用 `isoProject(u, v, z, ...)` 精准定位，放置 `drawIsoTiledHouse`（斜向暗瓦屋顶 + 平行瓦纹 + 亮银屋脊线 + 深檐暖门灯）与 `drawIsoSakuraTree`；
+不要整支 MV 从头到尾都是平视横版！在展现“整片校园、老家院落、同居街区、回忆地图”时，穿插 1–2 镜 **2.5D 轴测俯视箱庭**，并严格遵守 **反空旷箱庭铁律**：
+- **禁止“一小块绿色菱形孤零零漂在 65% 空蓝背景里”的偷懒构图！**
+  - **背景必须有丰富纵深世界**：地平线叠加远山云海（`drawFacetedMountainRange`）、左右点缀带小树与细瀑的**远景伴生浮岛**、底层铺开多层云海（`drawPainterlyCloud`）与飞鸟，让画面 100% 有故事世界观；
+  - **主岛占比拉满（画面宽度 ≥ 70–85%）且生态高密**：用 `drawIsoDioramaIsland(..., { waterfall: true })` 画出有机锯齿断崖、悬崖瀑布、斜向日照/冷阴影草坡与千点野花；岛上必配**多栋错落建筑群**（`drawIsoTiledHouse` 含深木护墙板与亮银屋脊 + `drawIsoGate` 院门牌坊）、**参天巨型主树与树荫池**（`drawIsoSakuraTree` `scale ≥ 1.4`）、**菜畦花圃（`drawIsoGardenPlot`）**、**翡翠微水塘（`drawIsoPond`）**与小径，杜绝只放 1 间光秃小屋的空荡感！
 - 危机/篝火/救援场面叠加 `drawPixelFireAndSmoke`（白金→琥珀→猩红三阶跳动火舌 + 火星 + Bayer 网点飘烟）；
-- 悬崖底部环绕 `drawStippledMistField` 点阵云雾，地标文字只用 `drawDioramaPin` 极简圆角微胶囊（`10–11px` + 状态圆点），绝不遮挡建筑。
+- 悬崖底部与受光角落叠 `drawStippledMistField` 点阵云雾与斜射花粉光网，地标文字只用 `drawDioramaPin` 极简圆角微胶囊（`10–11px` + 状态圆点），绝不遮挡建筑。
 
 ---
 

@@ -18,6 +18,7 @@ import {
   drawCoastalPine, drawSculptedRock, drawGrassTuft, drawWildflower,
   drawForegroundGrass, drawOverhangingTreeFrame,
   isoProject, drawIsoDioramaIsland, drawIsoTiledHouse, drawIsoSakuraTree,
+  drawIsoGardenPlot, drawIsoPond, drawIsoGate,
 } from './core/world.js';
 import {
   drawCharacter, drawPixelHeart, drawPeaceDove, drawBigUmbrella, drawPolaroidCamera,
@@ -184,42 +185,85 @@ function renderRainyAlley(pb, t) {
   });
 }
 
-// ===== Scene 3 (10-15s): Niwa 2.5D Isometric Floating Memory Island =====
+// ===== Scene 3 (10-15s): Niwa 2.5D Rich Floating Archipelago & Courtyard Diorama =====
 function renderNiwaDiorama(pb, t) {
-  pb.ditherSky(0, H, ['#5c8cc7', '#8cb5de', '#c4d9eb', '#e8eef5'], 14);
-  // Soft distant floating cloud bank behind island
-  drawPainterlyCloud(pb, 92 + Math.sin(t * 0.4) * 5, 68, 54, 16, { rim: '#ffffff', lit: '#edf3fa', shade: '#bccce0' }, 31);
-  drawPainterlyCloud(pb, 386 - Math.sin(t * 0.35) * 5, 62, 58, 17, { rim: '#ffffff', lit: '#edf3fa', shade: '#bccce0' }, 47);
+  // 1) Rich multi-layered golden-cerulean sky + distant atmospheric mountain sea of clouds (ZERO empty blue void!)
+  pb.ditherSky(0, H, ['#4a78b5', '#76a6d6', '#b8d4e8', '#e6e4de', '#f7dfcb'], 14);
+  // Distant misty mountain range peeking above the cloud sea across the horizon
+  drawFacetedMountainRange(pb, 178, [
+    [52, 92, 84, 90],
+    [164, 108, 72, 82],
+    [326, 98, 86, 95],
+    [438, 84, 82, 88],
+  ], { litHex: '#dce6f2', midHex: '#b2c7de', shadowHex: '#8ca8c7', deepHex: '#7391b5', mistY: 146, mistH: 8 });
 
-  // Floating 2.5D isometric meadow island with jagged limestone cliff cutaway
-  const ox = 240, oy = 76;
-  drawIsoDioramaIsland(pb, ox, oy, 8, 8, 34, 17, { cliffH: 42, seed: 29, drawPath: true });
+  // Distant floating satellite islets left & right (creates a living sky archipelago!)
+  drawIsoDioramaIsland(pb, 54, 114, 3, 3, 22, 11, { cliffH: 24, seed: 71, drawPath: false, waterfall: true, t });
+  drawIsoSakuraTree(pb, 50, 124, 0.55, 73, { deep: '#1e423b', shadow: '#2d6149', mid: '#4b8f54', light: '#7ec25f', rim: '#b4de76' });
+  drawIsoDioramaIsland(pb, 428, 108, 3, 3, 22, 11, { cliffH: 22, seed: 83, drawPath: false });
+  drawIsoSakuraTree(pb, 430, 118, 0.58, 89);
 
-  // Isometric landmarks placed on exact (u, v) tile coordinates
-  const [hx, hy] = isoProject(2.4, 2.3, 0, ox, oy, 34, 17);
-  drawIsoTiledHouse(pb, hx, hy, 46, 28, 22);
+  // Lush billowing multi-layer sea of clouds filling the lower horizon & drifting slowly
+  const cloudPalWarm = { rim: '#fff9ed', lit: '#f5ece6', shade: '#bdcce0' };
+  drawPainterlyCloud(pb, 88 + Math.sin(t * 0.35) * 4, 52, 54, 15, cloudPalWarm, 31);
+  drawPainterlyCloud(pb, 396 - Math.sin(t * 0.3) * 4, 48, 58, 16, cloudPalWarm, 47);
+  drawPainterlyCloud(pb, 46 + Math.sin(t * 0.25) * 5, 198, 78, 26, cloudPalWarm, 53);
+  drawPainterlyCloud(pb, 172 - Math.sin(t * 0.2) * 4, 214, 86, 28, cloudPalWarm, 61);
+  drawPainterlyCloud(pb, 330 + Math.sin(t * 0.22) * 5, 212, 88, 28, cloudPalWarm, 67);
+  drawPainterlyCloud(pb, 446 - Math.sin(t * 0.28) * 4, 196, 76, 26, cloudPalWarm, 73);
+  drawPeaceDove(pb, 112 + (t - 10) * 14, 72 + Math.sin(t * 2.5) * 3, t, 1, 1);
+  drawPeaceDove(pb, 368 - (t - 10) * 11, 66 + Math.cos(t * 2.2) * 3, t + 0.4, -1, 1);
 
-  const [t1x, t1y] = isoProject(1.2, 5.4, 0, ox, oy, 34, 17);
-  const [t2x, t2y] = isoProject(5.8, 1.8, 0, ox, oy, 34, 17);
-  const [t3x, t3y] = isoProject(6.5, 5.8, 0, ox, oy, 34, 17);
-  drawIsoSakuraTree(pb, t1x, t1y, 1.05, 11);
-  drawIsoSakuraTree(pb, t2x, t2y, 0.95, 29);
-  drawIsoSakuraTree(pb, t3x, t3y, 0.85, 53);
+  // 2) Hero-scale lush courtyard island (~76% frame width) with organic cliff & cascading waterfall!
+  const ox = 240, oy = 62, tw = 36, th = 18;
+  drawIsoDioramaIsland(pb, ox, oy, 10, 10, tw, th, { cliffH: 48, seed: 29, drawPath: true, waterfall: true, t });
 
-  // Grounded protagonists standing cleanly side-by-side along the courtyard path
-  const [c1x, c1y] = isoProject(3.0, 4.6, 0, ox, oy, 34, 17);
-  const [c2x, c2y] = isoProject(4.0, 4.9, 0, ox, oy, 34, 17);
+  // 3) Dense Niwa-grade village landmarks & landscape features (zero barren patches!)
+  // Back-left: Giant hero ancient sakura tree + companion lush oak casting deep shadow pool
+  const [stx, sty] = isoProject(2.1, 4.2, 0, ox, oy, tw, th);
+  const [otx, oty] = isoProject(0.9, 6.2, 0, ox, oy, tw, th);
+  drawIsoSakuraTree(pb, stx, sty, 1.48, 11);
+  drawIsoSakuraTree(pb, otx, oty, 0.92, 19, { deep: '#173832', shadow: '#265941', mid: '#458a4b', light: '#7dc257', rim: '#b8e06c' });
+
+  // Mid-left: Plowed vegetable garden beds with tidy rows of green crops
+  const [gx, gy] = isoProject(2.8, 7.2, 0, ox, oy, tw, th);
+  drawIsoGardenPlot(pb, gx, gy, 54, 28);
+
+  // Back-center & back-right: Multi-building courtyard cluster (kura storehouse + cozy cottage + courtyard archway gate)
+  const [h1x, h1y] = isoProject(3.4, 2.0, 0, ox, oy, tw, th);
+  const [h2x, h2y] = isoProject(6.2, 2.6, 0, ox, oy, tw, th);
+  const [gateX, gateY] = isoProject(6.8, 5.2, 0, ox, oy, tw, th);
+  drawIsoTiledHouse(pb, h1x, h1y, 50, 30, 24);
+  drawIsoTiledHouse(pb, h2x, h2y, 40, 24, 18, { wallLit: '#e8dcc8', wallShade: '#bdb09c', roofMid: '#3a4254' });
+  drawIsoGate(pb, gateX, gateY, 1.05);
+
+  // Right-front: Turquoise mirror pond + companion blossom sapling + warm dancing campfire
+  const [px, py] = isoProject(4.2, 8.6, 0, ox, oy, tw, th);
+  drawIsoPond(pb, px, py, 26, 13, t);
+  const [t3x, t3y] = isoProject(8.2, 4.4, 0, ox, oy, tw, th);
+  drawIsoSakuraTree(pb, t3x, t3y, 0.88, 53);
+
+  // Grounded protagonists strolling side-by-side along the central courtyard path
+  const [c1x, c1y] = isoProject(4.2, 5.4, 0, ox, oy, tw, th);
+  const [c2x, c2y] = isoProject(5.1, 5.7, 0, ox, oy, tw, th);
   drawCharacter(pb, c1x, c1y, 'heroA', { t, facing: 1, pose: 'holdRight', expr: 'smile' });
   drawCharacter(pb, c2x, c2y, 'heroB', { t, facing: -1, pose: 'holdLeft', expr: 'laugh', phase: 1.0 });
 
-  // Campfire with 3-tone dancing pixel flames + embers + Bayer stippled smoke
-  const [fx, fy] = isoProject(5.6, 3.8, 0, ox, oy, 34, 17);
-  drawPixelFireAndSmoke(pb, fx, fy, 0.95, t, { smoke: true, wind: 4 });
+  // Warm campfire with 3-tone flames, sparks & Bayer stippled smoke
+  const [fx, fy] = isoProject(6.8, 7.2, 0, ox, oy, tw, th);
+  drawPixelFireAndSmoke(pb, fx, fy, 1.0, t, { smoke: true, wind: 4 });
 
-  // Niwa Bayer halftone valley mist hugging the cliff base
-  drawStippledMistField(pb, 145, 224, 95, 24, '#f2f7ff', 0.50, t);
-  drawStippledMistField(pb, 336, 226, 98, 24, '#f2f7ff', 0.48, t + 1.4);
-  drawStippledMistField(pb, 240, 246, 128, 22, '#ffffff', 0.42, t + 2.8);
+  // 4) Drifting pink sakura petals + diagonal Niwa Bayer stippled sunbeam & valley mist!
+  for (let i = 0; i < 24; i++) {
+    const p = ((t * 0.25 + hash2d(i, 901)) % 1);
+    const sx = Math.round(90 + hash2d(i, 902) * 300 + Math.sin(t * 2.2 + i) * 14 + p * 26);
+    const sy = Math.round(74 + hash2d(i, 903) * 145 + p * 22);
+    pb.setPx(sx, sy, i % 3 === 0 ? '#fff2f7' : '#f7bfd2');
+  }
+  drawStippledMistField(pb, 344, 118, 68, 44, '#fff8e3', 0.30, t); // sunlit Bayer pollen shimmer
+  drawStippledMistField(pb, 146, 232, 118, 28, '#f2f7ff', 0.56, t);
+  drawStippledMistField(pb, 336, 234, 118, 28, '#f2f7ff', 0.54, t + 1.4);
+  drawStippledMistField(pb, 240, 250, 152, 24, '#ffffff', 0.50, t + 2.8);
 }
 
 // ===== Scene 4 (15-20s): IMAX Climax Reveal & Polaroid Lossless Eject Finale =====

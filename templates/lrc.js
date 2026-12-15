@@ -41,8 +41,9 @@ export function drawOverlay(dctx, t, barH = 0) {
       // Minimal Niwa-style map pins on Scene 3 (Isometric Floating Memory Island)
       if (ct >= 10.5 && ct <= 14.7) {
         const a = Math.min(1, (ct - 10.5) / 0.4, (14.7 - ct) / 0.4);
-        drawDioramaPin(ctx, 456, 146, 'Old Courtyard', '#ffd470', a);
-        drawDioramaPin(ctx, 560, 318, 'Campfire', '#ff8c42', a);
+        drawDioramaPin(ctx, 515, 118, 'Old Courtyard', '#ffd470', a);
+        drawDioramaPin(ctx, 298, 286, 'Garden Beds', '#8ed468', a);
+        drawDioramaPin(ctx, 534, 378, 'Campfire', '#ff8c42', a);
       }
     },
   });

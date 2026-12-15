@@ -503,102 +503,216 @@ export function isoProject(u, v, z = 0, originX = 240, originY = 76, tileW = 28,
   ];
 }
 
-export function drawIsoDioramaIsland(pb, originX = 240, originY = 76, cols = 8, rows = 8, tileW = 30, tileH = 15, opts = {}) {
+// Rich organic 2.5D isometric diorama island (sculpted jagged cliff + grass overhang lip + sun/shade meadow + wildflowers + cobble trail)
+export function drawIsoDioramaIsland(pb, originX = 240, originY = 58, cols = 10, rows = 10, tileW = 34, tileH = 17, opts = {}) {
   const {
-    cliffH = 38, seed = 23,
-    grassDark = '#3f6e44', grassMid = '#588c4f', grassLit = '#7cb359',
-    cliffLeft = '#5c6670', cliffRight = '#434b57', cliffHi = '#84919c',
+    cliffH = 44, seed = 23,
+    grassDeep = '#2e573b', grassDark = '#3f6e44', grassMid = '#588c4f', grassLit = '#7cb359', grassSun = '#9bc963',
+    cliffLeft = '#5c6670', cliffRight = '#3e4754', cliffHi = '#8d9ca8',
     flowers = ['#fff9e6', '#ffe38a', '#f2a2b0', '#cde6ff'],
     drawPath = true,
+    waterfall = false,
+    t = 0,
   } = opts;
   const pTop   = isoProject(0, 0, 0, originX, originY, tileW, tileH);
   const pRight = isoProject(cols, 0, 0, originX, originY, tileW, tileH);
   const pBot   = isoProject(cols, rows, 0, originX, originY, tileW, tileH);
   const pLeft  = isoProject(0, rows, 0, originX, originY, tileW, tileH);
 
-  const drawCliffFace = (a, b, baseCol, shadeCol) => {
-    const steps = 18;
+  // Layered jagged limestone cliff cutaway with natural crevices and sunlit top strata
+  const drawCliffFace = (a, b, baseCol, shadeCol, deepCol) => {
+    const steps = 26;
     for (let i = 0; i < steps; i++) {
       const f0 = i / steps, f1 = (i + 1) / steps;
       const x0 = Math.round(lerp(a[0], b[0], f0)), y0 = Math.round(lerp(a[1], b[1], f0));
       const x1 = Math.round(lerp(a[0], b[0], f1)), y1 = Math.round(lerp(a[1], b[1], f1));
-      const jag = Math.round((hash2d(i, seed) - 0.3) * 14);
-      const h = cliffH + jag;
-      pb.fillPoly([[x0, y0], [x1, y1], [x1, y1 + h], [x0, y0 + h]], i % 3 === 0 ? shadeCol : baseCol);
+      const jag = Math.round((fbm1d(i * 0.35, seed, 3) - 0.35) * 24 + (hash2d(i, seed + 5) - 0.5) * 10);
+      const h = Math.max(14, cliffH + jag);
+      const col = i % 4 === 0 ? deepCol : (i % 2 === 0 ? shadeCol : baseCol);
+      pb.fillPoly([[x0, y0], [x1, y1], [x1, y1 + h], [x0, y0 + h]], col);
+      // Horizontal rock strata ledge & sunlit rim
       pb.line(x0, y0 + 2, x1, y1 + 2, cliffHi);
+      pb.line(x0, y0 + 3, x1, y1 + 3, '#2d4f38'); // overhanging turf lip shadow
+      if (h > 22) pb.line(x0, y0 + Math.round(h * 0.48), x1, y1 + Math.round(h * 0.48), deepCol);
     }
   };
-  drawCliffFace(pLeft, pBot, cliffLeft, '#4a535e');
-  drawCliffFace(pBot, pRight, cliffRight, '#323945');
+  drawCliffFace(pLeft, pBot, cliffLeft, '#4b5561', '#363f4a');
+  drawCliffFace(pBot, pRight, cliffRight, '#2f3742', '#232a33');
 
-  const minX = Math.max(0, pLeft[0] - 2), maxX = Math.min(pb.w - 1, pRight[0] + 2);
-  const minY = Math.max(0, pTop[1] - 2),  maxY = Math.min(pb.h - 1, pBot[1] + 2);
+  // Optional cascading cliffside waterfall spilling off the left-front rock face into mist!
+  if (waterfall) {
+    const wfA = isoProject(cols * 0.34, rows, 0, originX, originY, tileW, tileH);
+    const wfB = isoProject(cols * 0.48, rows, 0, originX, originY, tileW, tileH);
+    const wx0 = Math.min(wfA[0], wfB[0]), wx1 = Math.max(wfA[0], wfB[0]);
+    const wyTop = Math.min(wfA[1], wfB[1]);
+    for (let px = wx0; px <= wx1; px++) {
+      const edge = (px === wx0 || px === wx1);
+      for (let py = wyTop; py < Math.min(pb.h, wyTop + cliffH + 26); py++) {
+        const streak = hash2d(px, Math.floor(py - t * 28));
+        const col = edge ? '#d9f4ff' : (streak > 0.72 ? '#f0fcff' : streak > 0.38 ? '#8fd8ed' : '#58adc9');
+        pb.setPx(px, py, col);
+      }
+    }
+  }
+
+  // Top isometric meadow diamond with diagonal sunlight/shadow bands, organic grass overhang & dense wildflowers
+  const minX = Math.max(0, pLeft[0] - 4), maxX = Math.min(pb.w - 1, pRight[0] + 4);
+  const minY = Math.max(0, pTop[1] - 4),  maxY = Math.min(pb.h - 1, pBot[1] + 4);
   const hw = tileW * 0.5, hh = tileH * 0.5;
   for (let py = minY; py <= maxY; py++) {
     for (let px = minX; px <= maxX; px++) {
       const dx = px - originX, dy = py - originY;
       const u = (dx / hw + dy / hh) * 0.5;
       const v = (dy / hh - dx / hw) * 0.5;
-      if (u < 0 || u > cols || v < 0 || v > rows) continue;
+      const edgeNoise = (fbm2d(px * 0.08, py * 0.08, seed + 9, 2) - 0.5) * 0.24;
+      if (u < edgeNoise || u > cols + edgeNoise || v < edgeNoise || v > rows + edgeNoise) continue;
+
       if (drawPath) {
-        const pathDist = Math.abs(v - (rows * 0.52 + Math.sin(u * 0.9) * 0.85));
-        if (pathDist < 0.42) {
-          const pTone = hash2d(px, py) > 0.5 ? '#d9c8a9' : '#c2ae8a';
+        const pathDist = Math.abs(v - (rows * 0.56 + Math.sin(u * 0.75) * 0.9));
+        if (pathDist < 0.44) {
+          const pTone = hash2d(px, py) > 0.62 ? '#e0cfa8' : hash2d(px, py) > 0.28 ? '#c9b38a' : '#ad956e';
           pb.setPx(px, py, pTone);
           continue;
         }
       }
-      const n = fbm2d(px * 0.055, py * 0.055, seed, 3);
-      pb.setPx(px, py, n > 0.58 ? grassLit : n > 0.36 ? grassMid : grassDark);
+
+      const n = fbm2d(px * 0.045, py * 0.045, seed, 3);
+      const sunBand = Math.sin((u - v) * 0.45 + 0.6) * 0.22;
+      const val = n + sunBand;
+      let col = val > 0.68 ? grassSun : val > 0.52 ? grassLit : val > 0.36 ? grassMid : val > 0.22 ? grassDark : grassDeep;
+      // Crisp sunlit lip on front cliff rim
+      if (u > cols - 0.22 || v > rows - 0.22) col = val > 0.45 ? grassLit : grassDark;
+      pb.setPx(px, py, col);
+
       const h = hash2d(px * 3 + 1, py * 5 + seed);
-      if (h > 0.968) pb.setPx(px, py, flowers[(px + py) % flowers.length]);
+      if (h > 0.962) pb.setPx(px, py, flowers[(px + py) % flowers.length]);
     }
   }
 }
 
-export function drawIsoTiledHouse(pb, cx, cy, w = 36, d = 24, wallH = 18, opts = {}) {
+// Upgraded Niwa-style isometric tiled-roof house (stone base + timber wainscot + warm mullion windows + projecting eaves + silver ridge)
+export function drawIsoTiledHouse(pb, cx, cy, w = 44, d = 26, wallH = 22, opts = {}) {
   const {
-    wallLit = '#e6e0d4', wallShade = '#b8b2a8', woodDark = '#3d2c28',
-    roofDark = '#29303d', roofMid = '#3e4757', ridgeHi = '#a8b8cc', warmGlow = '#ffcf70',
+    wallLit = '#ede6d8', wallShade = '#bfbab0', wainscot = '#3a2c29', woodDark = '#291e1c',
+    roofDark = '#262d3b', roofMid = '#3c4657', ridgeHi = '#b6c7db', warmGlow = '#ffd275',
   } = opts;
   const hw = Math.round(w * 0.5), hd = Math.round(d * 0.5);
   const roofH = Math.round(wallH * 0.78);
-  pb.castEllipseShadow(cx + 3, cy + 4, hw + 6, hd + 3, '#1e2b29', 0.45);
+  const wainH = Math.round(wallH * 0.36);
+
+  // Broad cool shadow + stone plinth foundation
+  pb.castEllipseShadow(cx + 5, cy + 5, hw + 9, hd + 4, '#1b2b27', 0.48);
+  pb.fillPoly([[cx - hw - 2, cy + 1], [cx, cy + hd + 2], [cx + hw + 2, cy + 1], [cx, cy - hd + 1]], '#69727d');
+
+  // Plaster upper walls
   pb.fillPoly([[cx - hw, cy - wallH], [cx, cy - wallH + hd], [cx, cy + hd], [cx - hw, cy]], wallLit);
   pb.fillPoly([[cx, cy - wallH + hd], [cx + hw, cy - wallH], [cx + hw, cy], [cx, cy + hd]], wallShade);
+  // Dark timber wainscot lower band (authentic kura / machiya detail!)
+  pb.fillPoly([[cx - hw, cy - wainH], [cx, cy - wainH + hd], [cx, cy + hd], [cx - hw, cy]], wainscot);
+  pb.fillPoly([[cx, cy - wainH + hd], [cx + hw, cy - wainH], [cx + hw, cy], [cx, cy + hd]], woodDark);
+
+  // Corner timber posts & under-eave shadow band
+  pb.line(cx - hw, cy - wallH, cx - hw, cy, woodDark);
+  pb.line(cx, cy - wallH + hd, cx, cy + hd, woodDark);
+  pb.line(cx + hw, cy - wallH, cx + hw, cy, woodDark);
   pb.line(cx - hw, cy, cx, cy + hd, woodDark);
   pb.line(cx, cy + hd, cx + hw, cy, woodDark);
-  pb.line(cx, cy - wallH + hd, cx, cy + hd, woodDark);
-  pb.fillPoly([
-    [cx - Math.round(hw * 0.58), cy - 9],
-    [cx - Math.round(hw * 0.25), cy - 9 + Math.round(hd * 0.35)],
-    [cx - Math.round(hw * 0.25), cy + Math.round(hd * 0.35)],
-    [cx - Math.round(hw * 0.58), cy],
-  ], warmGlow);
-  applyAdditiveBloom(pb, cx - Math.round(hw * 0.4), cy - 2, 14, warmGlow, 0.34);
 
-  const peakL = [cx - Math.round(hw * 0.55), cy - wallH - roofH];
-  const peakR = [cx + Math.round(hw * 0.55), cy - wallH - roofH + Math.round(hd * 0.2)];
-  pb.fillPoly([[cx - hw - 3, cy - wallH + 1], peakL, peakR, [cx + 2, cy - wallH + hd + 2]], roofMid);
-  pb.fillPoly([peakR, [cx + hw + 3, cy - wallH + 1], [cx + 2, cy - wallH + hd + 2]], roofDark);
-  for (let i = 1; i <= 5; i++) {
-    const f = i / 6;
+  // Warm glowing doorway + shoji window on left sunlit facade
+  const dx0 = cx - Math.round(hw * 0.72), dx1 = cx - Math.round(hw * 0.38);
+  pb.fillPoly([[dx0, cy - 11], [dx1, cy - 11 + Math.round(hd * 0.34)], [dx1, cy + Math.round(hd * 0.34)], [dx0, cy]], warmGlow);
+  // Second small glowing window on right shadowed wall
+  const wx0 = cx + Math.round(hw * 0.24), wx1 = cx + Math.round(hw * 0.62);
+  pb.fillPoly([[wx0, cy - 13 + Math.round(hd * 0.4)], [wx1, cy - 13 + Math.round(hd * 0.1)], [wx1, cy - 6 + Math.round(hd * 0.1)], [wx0, cy - 6 + Math.round(hd * 0.4)]], '#ffca6b');
+  applyAdditiveBloom(pb, cx - Math.round(hw * 0.52), cy - 3, 18, warmGlow, 0.36);
+  applyAdditiveBloom(pb, cx + Math.round(hw * 0.42), cy - 8, 12, warmGlow, 0.25);
+
+  // Projecting dark-tiled gabled roof + parallel tile ribs + bright silver top ridge
+  const peakL = [cx - Math.round(hw * 0.58), cy - wallH - roofH];
+  const peakR = [cx + Math.round(hw * 0.58), cy - wallH - roofH + Math.round(hd * 0.22)];
+  pb.fillPoly([[cx - hw - 4, cy - wallH + 2], peakL, peakR, [cx + 2, cy - wallH + hd + 3]], roofMid);
+  pb.fillPoly([peakR, [cx + hw + 4, cy - wallH + 2], [cx + 2, cy - wallH + hd + 3]], roofDark);
+  for (let i = 1; i <= 6; i++) {
+    const f = i / 7;
     pb.line(
       Math.round(lerp(peakL[0], peakR[0], f)), Math.round(lerp(peakL[1], peakR[1], f)),
-      Math.round(lerp(cx - hw - 2, cx + 1, f)), Math.round(lerp(cy - wallH + 1, cy - wallH + hd + 1, f)),
+      Math.round(lerp(cx - hw - 3, cx + 1, f)), Math.round(lerp(cy - wallH + 2, cy - wallH + hd + 2, f)),
       roofDark
     );
   }
   pb.line(peakL[0], peakL[1], peakR[0], peakR[1], ridgeHi);
+  pb.line(cx - hw - 4, cy - wallH + 2, cx + 2, cy - wallH + hd + 3, '#687991'); // crisp eave edge
 }
 
-// Isometric Niwa-style sakura / blossom tree with cool shaded canopy shadow on meadow
-export function drawIsoSakuraTree(pb, baseX, baseY, scale = 1.0, seed = 41) {
-  pb.castEllipseShadow(baseX + 5 * scale, baseY + 2 * scale, 15 * scale, 7 * scale, '#243d35', 0.45);
-  pb.thickLine(baseX, baseY, baseX - 2 * scale, baseY - 12 * scale, 2.0 * scale, '#3b2422');
-  pb.line(baseX - 1 * scale, baseY - 2 * scale, baseX - 2 * scale, baseY - 11 * scale, '#6b443e');
-  const sakuraPal = { deep: '#6b4b6e', shadow: '#a66d8c', mid: '#db98b0', light: '#f5c4d4', rim: '#fff0f5' };
-  drawSculptedFoliage(pb, baseX - 8 * scale, baseY - 15 * scale, 10 * scale, 6.5 * scale, sakuraPal, seed);
-  drawSculptedFoliage(pb, baseX + 7 * scale, baseY - 16 * scale, 10 * scale, 6.5 * scale, sakuraPal, seed + 5);
-  drawSculptedFoliage(pb, baseX, baseY - 21 * scale, 12 * scale, 7.5 * scale, sakuraPal, seed + 11);
+// Niwa-style isometric vegetable garden beds (plowed soil + tidy leafy crop rows + timber frame)
+export function drawIsoGardenPlot(pb, cx, cy, w = 42, d = 22) {
+  const hw = Math.round(w * 0.5), hd = Math.round(d * 0.5);
+  pb.fillPoly([[cx, cy - hd], [cx + hw, cy], [cx, cy + hd], [cx - hw, cy]], '#6b4731');
+  pb.line(cx, cy - hd, cx + hw, cy, '#4a2e1f');
+  pb.line(cx + hw, cy, cx, cy + hd, '#4a2e1f');
+  pb.line(cx, cy + hd, cx - hw, cy, '#4a2e1f');
+  pb.line(cx - hw, cy, cx, cy - hd, '#4a2e1f');
+  // 3 parallel isometric crop rows with lush green sprouts & tiny blossoms
+  for (let r = 0; r < 3; r++) {
+    const rf = (r + 0.5) / 3;
+    const ax = lerp(cx - hw * 0.78, cx - hw * 0.12, rf);
+    const ay = lerp(cy, cy + hd * 0.72, rf);
+    const bx = lerp(cx + hw * 0.12, cx + hw * 0.78, rf);
+    const by = lerp(cy - hd * 0.72, cy, rf);
+    pb.thickLine(ax, ay, bx, by, 1.3, '#523424');
+    for (let k = 0; k <= 6; k++) {
+      const kf = k / 6;
+      const sx = Math.round(lerp(ax, bx, kf));
+      const sy = Math.round(lerp(ay, by, kf));
+      pb.setPx(sx, sy - 1, '#589c46');
+      pb.setPx(sx - 1, sy - 2, '#8ed468');
+      pb.setPx(sx + 1, sy - 1, '#3b7339');
+      if (k % 3 === 1) pb.setPx(sx, sy - 2, '#fff4c2');
+    }
+  }
+}
+
+// Niwa-style isometric turquoise pond with mossy rim & animated water shimmer
+export function drawIsoPond(pb, cx, cy, rx = 24, ry = 12, t = 0) {
+  pb.ellipse(cx, cy, rx + 2, ry + 1.5, '#3b6645');
+  pb.ellipse(cx, cy, rx, ry, '#2f7a8f');
+  pb.ellipse(cx, cy + 0.5, rx * 0.86, ry * 0.8, '#4fa9bd');
+  pb.ellipse(cx - 2, cy - 1, rx * 0.52, ry * 0.45, '#78cce0');
+  // Horizontal shimmering ripples & tiny lily pads
+  for (let i = -2; i <= 2; i++) {
+    const sy = Math.round(cy + i * 2.5);
+    const sx = Math.round(cx + Math.sin(t * 2.8 + i * 1.7) * 4);
+    pb.rect(sx - 4, sy, 8, 1, '#d9f8ff');
+  }
+  pb.ellipse(cx + rx * 0.35, cy + ry * 0.25, 3, 1.5, '#4b8f4c');
+  pb.setPx(cx + rx * 0.35, cy + ry * 0.2, '#ffd4e3');
+}
+
+// Cozy wooden courtyard archway / torii gate with glowing stone lanterns
+export function drawIsoGate(pb, cx, cy, scale = 1.0) {
+  const s = scale;
+  pb.castEllipseShadow(cx + 4 * s, cy + 2 * s, 14 * s, 5 * s, '#1f332c', 0.42);
+  // Two timber pillars
+  pb.rect(cx - 9 * s, cy - 18 * s, 3 * s, 19 * s, '#6b3a2e');
+  pb.rect(cx + 6 * s, cy - 14 * s, 3 * s, 19 * s, '#522a22');
+  // Double slanted lintel beams
+  pb.thickLine(cx - 13 * s, cy - 19 * s, cx + 12 * s, cy - 13 * s, 1.6 * s, '#362221');
+  pb.thickLine(cx - 12 * s, cy - 18 * s, cx + 11 * s, cy - 12 * s, 1.1 * s, '#8c4435');
+  pb.line(cx - 10 * s, cy - 14 * s, cx + 9 * s, cy - 9 * s, '#6b3a2e');
+  // Tiny warm lantern hanging from gate center
+  pb.rect(cx - 1, cy - 12 * s, 3, 4, '#ffe18f');
+  applyAdditiveBloom(pb, cx, cy - 10 * s, 10 * s, '#ffb84d', 0.38);
+}
+
+// Isometric Niwa-style hero sakura / blossom tree with broad cool ground shadow pool
+export function drawIsoSakuraTree(pb, baseX, baseY, scale = 1.0, seed = 41, palOverride = null) {
+  pb.castEllipseShadow(baseX + 8 * scale, baseY + 4 * scale, 22 * scale, 10 * scale, '#1e3830', 0.50);
+  pb.thickLine(baseX, baseY + 1, baseX - 2 * scale, baseY - 14 * scale, 2.8 * scale, '#3b2422');
+  pb.line(baseX - 1 * scale, baseY - 1, baseX - 2 * scale, baseY - 13 * scale, '#734a40');
+  pb.thickLine(baseX - 1 * scale, baseY - 10 * scale, baseX - 9 * scale, baseY - 16 * scale, 1.4 * scale, '#3b2422');
+  pb.thickLine(baseX - 1 * scale, baseY - 11 * scale, baseX + 8 * scale, baseY - 17 * scale, 1.3 * scale, '#3b2422');
+  const pal = palOverride || { deep: '#634469', shadow: '#9c6588', mid: '#d692ad', light: '#f5c4d4', rim: '#fff0f5' };
+  drawSculptedFoliage(pb, baseX - 10 * scale, baseY - 17 * scale, 13 * scale, 8 * scale, pal, seed);
+  drawSculptedFoliage(pb, baseX + 9 * scale, baseY - 18 * scale, 12 * scale, 8 * scale, pal, seed + 5);
+  drawSculptedFoliage(pb, baseX - 1 * scale, baseY - 24 * scale, 15 * scale, 9.5 * scale, pal, seed + 11);
 }
