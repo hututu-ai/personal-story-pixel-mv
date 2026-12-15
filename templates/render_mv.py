@@ -73,9 +73,24 @@ window.renderAtTime = function(t) {{
   const ct = Math.max(0, Math.min(MV_DURATION, t));
   renderFrame(pb, ct);
   pctx.putImageData(pb.imgData, 0, 0);
+  const fx = (typeof getCameraFX === 'function') ? getCameraFX(ct) : {{ scale: 1, dx: 0, dy: 0, flashAlpha: 0, barH: 0 }};
+  dctx.fillStyle = '#060812';
+  dctx.fillRect(0, 0, display.width, display.height);
+  dctx.save();
+  dctx.translate(display.width / 2 + (fx.dx || 0), display.height / 2 + (fx.dy || 0));
+  dctx.scale(fx.scale || 1, fx.scale || 1);
   dctx.imageSmoothingEnabled = false;
-  dctx.clearRect(0, 0, display.width, display.height);
-  dctx.drawImage(pixCanvas, 0, 0, display.width, display.height);
+  dctx.drawImage(pixCanvas, -display.width / 2, -display.height / 2, display.width, display.height);
+  dctx.restore();
+  if (fx.barH > 0) {{
+    dctx.fillStyle = '#05060f';
+    dctx.fillRect(0, 0, display.width, fx.barH);
+    dctx.fillRect(0, display.height - fx.barH, display.width, fx.barH);
+  }}
+  if (fx.flashAlpha > 0.01) {{
+    dctx.save(); dctx.globalAlpha = fx.flashAlpha; dctx.fillStyle = '#fff0c4';
+    dctx.fillRect(0, 0, display.width, display.height); dctx.restore();
+  }}
   drawOverlay(dctx, ct);
 }};
 window.renderAtTime(0);
@@ -144,9 +159,24 @@ def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双
       const ct = Math.max(0, Math.min(MV_DURATION, t));
       renderFrame(pb, ct);
       pctx.putImageData(pb.imgData, 0, 0);
+      const fx = (typeof getCameraFX === 'function') ? getCameraFX(ct) : {{ scale: 1, dx: 0, dy: 0, flashAlpha: 0, barH: 0 }};
+      dctx.fillStyle = '#060812';
+      dctx.fillRect(0, 0, display.width, display.height);
+      dctx.save();
+      dctx.translate(display.width / 2 + (fx.dx || 0), display.height / 2 + (fx.dy || 0));
+      dctx.scale(fx.scale || 1, fx.scale || 1);
       dctx.imageSmoothingEnabled = false;
-      dctx.clearRect(0, 0, display.width, display.height);
-      dctx.drawImage(pixCanvas, 0, 0, display.width, display.height);
+      dctx.drawImage(pixCanvas, -display.width / 2, -display.height / 2, display.width, display.height);
+      dctx.restore();
+      if (fx.barH > 0) {{
+        dctx.fillStyle = '#05060f';
+        dctx.fillRect(0, 0, display.width, fx.barH);
+        dctx.fillRect(0, display.height - fx.barH, display.width, fx.barH);
+      }}
+      if (fx.flashAlpha > 0.01) {{
+        dctx.save(); dctx.globalAlpha = fx.flashAlpha; dctx.fillStyle = '#fff0c4';
+        dctx.fillRect(0, 0, display.width, display.height); dctx.restore();
+      }}
       drawOverlay(dctx, ct);
     }}
 

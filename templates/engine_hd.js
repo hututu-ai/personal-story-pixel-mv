@@ -612,6 +612,161 @@ export class PixelBuffer {
       }
     }
   }
+
+  // ===== v3.2 PixelCore Craft Primitives (Palette Snapping · Stepped God-Rays · Faceted Normals · Winding Stream · Plane-6 Framing) =====
+
+  // 1) Palette Snapping: 将动态光影/光束/雾效后处理硬锁定回精选复古色板（保留光影体积，彻底告别平滑渐变“AI糊感”！）
+  snapToPalette(paletteHexArr, opts = {}) {
+    if (!paletteHexArr || paletteHexArr.length < 2) return;
+    const { dither = 10, x0 = 0, y0 = 0, x1 = this.w, y1 = this.h } = opts;
+    const pal = paletteHexArr.map(hex => {
+      const [r, g, b] = hexToRgb(hex);
+      return [r, g, b, rgbToU32(r, g, b, 255)];
+    });
+    const ax = Math.max(0, x0 | 0), ay = Math.max(0, y0 | 0);
+    const bx = Math.min(this.w, x1 | 0), by = Math.min(this.h, y1 | 0);
+    for (let py = ay; py < by; py++) {
+      const bRow = (py & 3) << 2;
+      const row = py * this.w;
+      for (let px = ax; px < bx; px++) {
+        const idx = (row + px) * 4;
+        const bias = dither > 0 ? ((BAYER4[bRow | (px & 3)] / 16) - 0.5) * dither : 0;
+        const r = clamp(this.bytes[idx] + bias, 0, 255);
+        const g = clamp(this.bytes[idx + 1] + bias, 0, 255);
+        const b = clamp(this.bytes[idx + 2] + bias, 0, 255);
+        let best = pal[0][3], bestD = 1e9;
+        for (let k = 0; k < pal.length; k++) {
+          const dr = r - pal[k][0], dg = g - pal[k][1], db = b - pal[k][2];
+          const dist = dr * dr * 0.30 + dg * dg * 0.59 + db * db * 0.11;
+          if (dist < bestD) { bestD = dist; best = pal[k][3]; }
+        }
+        this.buf32[row + px] = best;
+      }
+    }
+  }
+
+  // 2) Crisp Palette-Stepped Pixel God-Rays（硬阶像素斜射丁达尔光束，绝不模糊发灰！）
+  drawPixelGodRays(x0, y0, x1, y1, w0, w1, hex, strength = 0.28, quantSteps = 3) {
+    const [r, g, b] = hexToRgb(hex);
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const pad = Math.max(w0, w1) + 2;
+    const minX = Math.max(0, Math.floor(Math.min(x0, x1) - pad));
+    const maxX = Math.min(this.w - 1, Math.ceil(Math.max(x0, x1) + pad));
+    const minY = Math.max(0, Math.floor(Math.min(y0, y1) - pad));
+    const maxY = Math.min(this.h - 1, Math.ceil(Math.max(y0, y1) + pad));
+    const steps = Math.max(2, quantSteps | 0);
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const vx = px - x0, vy = py - y0;
+        const along = vx * ux + vy * uy;
+        if (along < 0 || along > len) continue;
+        const frac = along / len;
+        const hw = lerp(w0, w1, frac) * 0.5;
+        const side = Math.abs(vx * nx + vy * ny);
+        if (side >= hw) continue;
+        const raw = (1 - side / hw) * (1 - frac * 0.55);
+        const q = Math.ceil(raw * steps) / steps;
+        if (q > 0) this.blendPx(px, py, r, g, b, q * strength);
+      }
+    }
+  }
+
+  // 3) Faceted Directional-Normal Mountain Range（左受暖阳奶油面 × 右入冷蓝阴影面 × 水平云雾腰带！）
+  drawFacetedMountainRange(baseY, peaks, opts = {}) {
+    const {
+      litHex = '#f5ecd2', midHex = '#9cb4cc', shadowHex = '#597499', deepHex = '#3b5278',
+      mistHex = '#edf4fc', mistY = null, mistH = 4,
+    } = opts;
+    for (const pk of peaks) {
+      const [px, py, lw, rw] = pk;
+      const ridgeX = px + Math.round((rw - lw) * 0.08);
+      // Left sunlit rock/snow facet (Surface Normal facing key light)
+      this.fillPoly([[px - lw, baseY], [px, py], [ridgeX, baseY]], litHex);
+      // Sub-facet midtone ridge crease on sunlit slope
+      this.fillPoly([[px - Math.round(lw * 0.38), baseY], [px, py], [ridgeX, baseY]], midHex);
+      // Right shadow facet (cool hue-shifted shadow normal!)
+      this.fillPoly([[px, py], [px + rw, baseY], [ridgeX, baseY]], shadowHex);
+      this.fillPoly([[px, py], [px + Math.round(rw * 0.52), baseY], [ridgeX, baseY]], deepHex);
+    }
+    if (mistY !== null) {
+      for (let x = 0; x < this.w; x++) {
+        const w = Math.sin(x * 0.04) * 1.6;
+        const mh = Math.max(1, Math.round(mistH + Math.cos(x * 0.025) * 1.4));
+        this.blendRect(x, Math.round(mistY + w), 1, mh, mistHex, 0.72);
+      }
+    }
+  }
+
+  // 4) 2.5D S-Curve Winding Stream（近大远小 S 形蜿蜒溪流 + 流动白沫纹 + 暗苔藓河岸！）
+  drawWindingStream(pts, startW, endW, t = 0, opts = {}) {
+    const { waterDeep = '#2e8ca6', waterMid = '#58bfd1', foamHex = '#eef9ff', bankHex = '#234a40' } = opts;
+    const segs = 44;
+    for (let i = 0; i < segs; i++) {
+      const f = i / (segs - 1);
+      const span = f * (pts.length - 1);
+      const idx = Math.min(pts.length - 2, Math.floor(span));
+      const lf = span - idx;
+      const cx = lerp(pts[idx][0], pts[idx + 1][0], lf);
+      const cy = lerp(pts[idx][1], pts[idx + 1][1], lf);
+      const hw = lerp(startW, endW, f * f * 0.65 + f * 0.35) * 0.5;
+      const ix = Math.round(cx), iy = Math.round(cy), r = Math.max(1, Math.round(hw));
+      this.rect(ix - r - 2, iy, (r + 2) * 2, 2, bankHex);
+      this.rect(ix - r, iy, r * 2, 2, waterDeep);
+      this.rect(ix - Math.max(1, Math.round(r * 0.72)), iy, Math.max(2, Math.round(r * 1.44)), 2, waterMid);
+      // Scrolling diagonal water foam highlight bands!
+      const flow = ((f * 7.5 - t * 1.4) % 1 + 1) % 1;
+      if (flow < 0.28) {
+        const fx = ix + Math.round((flow - 0.14) * r * 1.8);
+        this.rect(fx - Math.max(1, Math.round(r * 0.3)), iy, Math.max(2, Math.round(r * 0.6)), 1, foamHex);
+      }
+    }
+  }
+
+  // 5) Plane-6 Extreme Foreground Overhanging Tree + Swaying Vines + Corner Fairy Lights（超近景暗色画框！）
+  drawOverhangingTreeFrame(side = 'left', t = 0, opts = {}) {
+    const {
+      trunkDark = '#291b1e', trunkMid = '#4a3130',
+      leafDeep = '#1a3833', leafMid = '#326946', leafLit = '#6cb054',
+      vines = true, fairyLights = true,
+    } = opts;
+    const isL = side === 'left';
+    const tx = isL ? 0 : this.w - 22;
+    this.rect(tx, 26, 22, this.h - 26, trunkDark);
+    this.rect(isL ? 15 : tx + 2, 28, 5, this.h - 28, trunkMid);
+    // Overhanging leafy canopy bough across top corner
+    const boughLen = Math.round(this.w * 0.28);
+    const xStart = isL ? 0 : this.w - boughLen;
+    for (let i = 0; i < 6; i++) {
+      const cx = isL ? 14 + i * Math.round(boughLen / 6) : this.w - 14 - i * Math.round(boughLen / 6);
+      const cy = 12 + (i % 2) * 8 + Math.round(i * 1.8);
+      const rx = 20 - i * 1.6, ry = 10 - i * 0.6;
+      this.ellipse(cx, cy + 3, rx, ry, leafDeep);
+      this.ellipse(cx, cy, rx * 0.88, ry * 0.82, leafMid);
+      this.ellipse(cx + (isL ? 3 : -3), cy - 2, rx * 0.55, ry * 0.45, leafLit);
+    }
+    if (vines) {
+      for (let v = 0; v < 5; v++) {
+        const vx = xStart + 18 + v * Math.round((boughLen - 24) / 5);
+        const vLen = 18 + (v % 3) * 10;
+        const sw = Math.round(Math.sin(t * 2.1 + v * 1.3) * 2.2);
+        this.line(vx, 22, vx + sw, 22 + vLen, leafMid);
+      }
+    }
+    if (fairyLights) {
+      // Lower corner curved framing branch with tiny warm glowing fairy lights!
+      const yBase = this.h - 10;
+      for (let k = 0; k < 5; k++) {
+        const fx = isL ? 18 + k * 24 : this.w - 18 - k * 24;
+        const fy = yBase - Math.round(Math.sin((k / 4) * Math.PI) * 10);
+        this.line(fx - 12, fy + 2, fx + 12, fy - 1, trunkDark);
+        this.blendRect(fx - 1, fy - 1, 3, 3, '#ffcf70', 0.45);
+        this.setPx(fx, fy, '#fff7d6');
+      }
+    }
+  }
 }
 
 // ============================================================================

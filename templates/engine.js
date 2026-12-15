@@ -724,6 +724,65 @@ export class PixelBuffer {
     }
   }
 
+  // ===== v3.2 PixelCore Craft Primitives (Palette Snapping & Crisp Stepped God-Rays for 320×180) =====
+
+  snapToPalette(paletteHexArr, opts = {}) {
+    if (!paletteHexArr || paletteHexArr.length < 2) return;
+    const { dither = 10, x0 = 0, y0 = 0, x1 = this.w, y1 = this.h } = opts;
+    const pal = paletteHexArr.map(hex => {
+      const [r, g, b] = hexToRgb(hex);
+      return [r, g, b, rgbToU32(r, g, b, 255)];
+    });
+    const ax = Math.max(0, x0 | 0), ay = Math.max(0, y0 | 0);
+    const bx = Math.min(this.w, x1 | 0), by = Math.min(this.h, y1 | 0);
+    for (let py = ay; py < by; py++) {
+      const bRow = (py & 3) << 2;
+      const row = py * this.w;
+      for (let px = ax; px < bx; px++) {
+        const idx = (row + px) * 4;
+        const bias = dither > 0 ? ((BAYER4[bRow | (px & 3)] / 16) - 0.5) * dither : 0;
+        const r = clamp(this.bytes[idx] + bias, 0, 255);
+        const g = clamp(this.bytes[idx + 1] + bias, 0, 255);
+        const b = clamp(this.bytes[idx + 2] + bias, 0, 255);
+        let best = pal[0][3], bestD = 1e9;
+        for (let k = 0; k < pal.length; k++) {
+          const dr = r - pal[k][0], dg = g - pal[k][1], db = b - pal[k][2];
+          const dist = dr * dr * 0.30 + dg * dg * 0.59 + db * db * 0.11;
+          if (dist < bestD) { bestD = dist; best = pal[k][3]; }
+        }
+        this.buf32[row + px] = best;
+      }
+    }
+  }
+
+  drawPixelGodRays(x0, y0, x1, y1, w0, w1, hex, strength = 0.28, quantSteps = 3) {
+    const [r, g, b] = hexToRgb(hex);
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const pad = Math.max(w0, w1) + 2;
+    const minX = Math.max(0, Math.floor(Math.min(x0, x1) - pad));
+    const maxX = Math.min(this.w - 1, Math.ceil(Math.max(x0, x1) + pad));
+    const minY = Math.max(0, Math.floor(Math.min(y0, y1) - pad));
+    const maxY = Math.min(this.h - 1, Math.ceil(Math.max(y0, y1) + pad));
+    const steps = Math.max(2, quantSteps | 0);
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const vx = px - x0, vy = py - y0;
+        const along = vx * ux + vy * uy;
+        if (along < 0 || along > len) continue;
+        const frac = along / len;
+        const hw = lerp(w0, w1, frac) * 0.5;
+        const side = Math.abs(vx * nx + vy * ny);
+        if (side >= hw) continue;
+        const raw = (1 - side / hw) * (1 - frac * 0.55);
+        const q = Math.ceil(raw * steps) / steps;
+        if (q > 0) this.blendPx(px, py, r, g, b, q * strength);
+      }
+    }
+  }
+
   applyDissolveMask(progress, hex = '#0a0d1c') {
     if (progress <= 0) return;
     const [r, g, b] = hexToRgb(hex);

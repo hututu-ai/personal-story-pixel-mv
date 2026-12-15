@@ -2,6 +2,19 @@
 
 All notable changes to **`personal-story-pixel-mv`** are documented in this file.
 
+## [v3.2.0] - 2026-12-15
+
+### Added
+- **PixelCore-Inspired Living World & Palette-Snapping Engine** in `templates/engine_hd.js` (`480×270`) and `templates/engine.js` (`320×180`):
+  - `pb.snapToPalette(paletteHexArr, opts)` — Snaps computed lighting, bloom, and volumetric beams back to a curated hue-shifted retro palette with subtle 4×4 Bayer dithering (eliminates blurry "AI gradient" softness).
+  - `pb.drawPixelGodRays(x0, y0, x1, y1, w0, w1, hex, strength, quantSteps)` — Crisp discrete pixel-stepped diagonal sunbeams instead of smooth airbrushed alpha fog.
+  - `pb.drawFacetedMountainRange(baseY, peaks, opts)` — Directional-normal faceted snow/alpine peaks (warm sunlit left facets vs cool shadow right facets + horizontal valley mist ribbon).
+  - `pb.drawWindingStream(pts, startW, endW, t, opts)` — 2.5D S-curve widening stream with scrolling foam streaks and dark mossy banks.
+  - `pb.drawOverhangingTreeFrame(side, t, opts)` — Plane-6 extreme foreground dark tree trunk, overhanging multi-tier canopy, wind-swaying vines, and corner fairy-light branch framing.
+- **Cinema Camera & IMAX Climax Engine** in `templates/render_mv.py`:
+  - Automatic optional `getCameraFX(t)` hook in both headless MP4 rendering and double-click offline HTML player — supports Ken Burns zoom/pan/drift, beat-synced golden impact flashes, bass micro-shake, and theatrical `2.35:1 → 16:9` IMAX letterbox expansion on chorus drops (100% backward-compatible).
+- **Aesthetics Laws 14 & 15** (`references/pixel-art-aesthetics-guide.md`) and **v3.2 Visual QC Gates** (`references/visual-craft-checklist.md`, `SKILL.md`): 6-plane depth stack, Shape-Form-Material thinking, ≥ 4 independent ambient micro-motions per shot, anti-"flat class-photo lineup", rapid accelerando editing curve, and `ditherSky` vs `ditherRect` window-mask safety.
+
 ## [v3.1.0] - 2026-12-11
 
 ### Added

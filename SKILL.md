@@ -1,19 +1,19 @@
 ---
 name: personal-story-pixel-mv
 description: >-
-  Director-grade v3.0 workflow for crafting customized, code-driven 1080p
+  Director-grade v3.2 workflow for crafting customized, code-driven 1080p
   painterly pixel-art "Personal Story" Music Videos (MV) synced to real song
-  audio and lyrics. Enforces full-film painterly light-and-shadow rendering by
-  default (2.5D perspective, FBM terrain, warm/cool hue-shifted light bands,
-  unified cast shadows, 4-tone sculpted foliage, foreground silhouettes),
-  lyric-to-visual dual alignment, real-landmark research before coding,
-  protagonist look-dev sign-off, 100% every-scene visual QC, 6x-faster offline
-  1080p MP4 rendering, and zero-setup client handoff packaging.
+  audio and lyrics. Combines PixelCore-inspired 6-plane depth, shape-form-material
+  directional lighting, palette snapping, stepped pixel god-rays, living ambient
+  micro-motion, dynamic cinema camera & IMAX climax transitions, lyric-to-visual
+  dual alignment, real-landmark research before coding, protagonist look-dev
+  sign-off, 100% every-scene visual QC, 6x-faster offline 1080p MP4 rendering,
+  and zero-setup client handoff packaging.
   Triggers on: 做像素MV, 像素风MV, 音乐MV, 给闺蜜/朋友/对象做MV, 定制MV,
   用这首歌做个MV, personal story mv, pixel art music video, 歌词生成MV.
 ---
 
-# Personal Story Pixel MV Studio (v3.0)
+# Personal Story Pixel MV Studio (v3.2)
 
 将一首歌、一段真实人生或彼此相伴的回忆，像拍独立手绘动画电影一样制作成 **1080p 代码驱动丰满光影像素叙事 MV**——从第一稿起就直接达到吉卜力级光影丰满度、歌词与画面严丝合缝，并通过 100% 全场景自我挑刺门禁，尽量做到**首版即接近终版，无需用户逐帧反复挑刺**。
 
@@ -110,13 +110,18 @@ Phase 7 原生 1080p 离线渲染 + 可选「客户零门槛双击预览/AI 自�
 
 编写每个场景前，必读 [references/pixel-art-aesthetics-guide.md](./references/pixel-art-aesthetics-guide.md) 与 [references/visual-craft-checklist.md](./references/visual-craft-checklist.md)，严格执行以下 **v3.0 实战硬铁律**：
 
-1. **全片默认“丰满手绘光影画质” + `Dry Base × 物理大气后处理层`（v3.1 核心！）**：
+1. **全片默认“丰满手绘光影画质” + `PixelCore 六层景深 × 色板硬锁定 × 物理大气后处理`（v3.2 核心！）**：
+   - **PixelCore 空间与光影铁律（v3.2 新增！）**：
+     - **6–7 层景深叠景（Depth Planes）**：`Plane 0` 天空与平底云 → `Plane 1` 受光/背光分明的多面法线雪山（`pb.drawFacetedMountainRange`）与水平山岚雾带 → `Plane 2` 空气透视远林与湖岸 → `Plane 3` 中景瀑布/拱桥/地标 → `Plane 4` 暖阳亮斑 vs 冷阴影草地与近大远小 S 形蜿蜒溪流（`pb.drawWindingStream`）→ `Plane 5` 融入环境的自然姿态角色与微生命生态（≥ 4 组独立微动态：水流/藤蔓/花瓣/灯火/动物）→ `Plane 6` 超近景暗色树干挂藤与四角暖灯串画框（`pb.drawOverhangingTreeFrame`）。
+     - **Palette Snapping 色板硬锁定 & 硬阶像素光束**：告别模糊发灰的“AI 平滑渐变”！斜射丁达尔光优先用 **`pb.drawPixelGodRays(...)`** 输出 2–4 阶硬边像素光束；整幅光影渲染完毕可调用 **`pb.snapToPalette(palette, { dither: 10 })`** 硬锁回精选色相偏移色板，质感直逼 *Eastward / Celeste / PixelCore*！
+     - **严禁 `ditherSky` 画进局部窗口**：室内窗外、屏幕、画框内渐变一律用 **`pb.ditherRect(x, y, w, h, ...)`**，防止横向抹白同高度墙壁！
    - **所有户外/街景/旅途/地标场景**：100% 必须具备「2.5D 斜向透视或有机 FBM 地形 + 暖亮面/冷暗面大片光影带 + 统一方向正片叠底长阴影（`shadePoly` / `castEllipseShadow`）+ 多簇手绘云 + 4 阶雕塑树冠（淘汰圆球树！）+ 零空白地面（石板/鹅卵石/草簇野花/严格裁剪木板缝）+ 四角或底端前景暗剪影框景」。
    - **所有夜景/雨夜/水岸/城市街景场景（v3.1 升级！）**：遵循 **80% 冷靛夜色 × 20% 炽热暖光源** 构图，画街景店铺优先在侧边留出**向深处收窄的纵深小巷**；画完高密材质 `Dry Base` 后，务必调用引擎原生后处理管线：
      - `pb.applyAdditiveBloom(...)` 让灯笼/暖窗/招牌光线真实烘暖周围木墙与瓦檐（保留材质纹理绝不发灰）；
      - `pb.applyPuddleReflection(...)` 在湿石板水洼或静水区自动生成**真·像素缓冲区垂直镜像 + 水平波纹 + 扩散涟漪倒影**；
      - `pb.drawCinematicRain(...)` 绘制远近景深头亮尾淡斜雨丝（经暖灯区自动染金）+ 屋檐/地面溅射微水花！
    - **所有室内场景**：严禁“空墙+大床/大方桌”毛坯房！必须有窗外景深（天空/建筑/树木）、墙面材质/挂画/书架/绿植/灯具、暖光锥与桌面物件、真实合理家具比例（床宽适中、蛋糕必在餐桌不在地上、行李箱比例自然）。
+   - **电影动态运镜 × 情绪加速剪辑曲线（v3.2 新增！）**：在 `scenes.js` 导出可选 `getCameraFX(t)`（`render_mv.py` 与离线播放器自动生效），为每一镜编排平滑推/拉/摇/升运镜；副歌蓄力期采用 **2.5s → 1.5s → 0.9s 踩点加速快剪**，主鼓点爆发瞬间触发 **金色光爆（`flashAlpha`）+ 低音微震 + 2.35:1 电影黑边轰然拉开为 16:9 全屏 IMAX**，彻底打破“静态幻灯片”感！
 2. **自然演技铁律（严禁机械弹跳与鬼畜滑行！）**：
    - **禁止给待机/站立/聊天角色加持续上下弹跳（`Math.sin(t * 8)`）**，也禁止左右来回鬼畜横滑！
    - 默认待机双脚稳踩地面，仅做头部/上身轻微呼吸倾摆、挥手、比耶、鼓掌、牵手、拥抱、吐哈气等自然微动作；长镜头（> 5 秒）必做 2–3 段递进动作编排。
