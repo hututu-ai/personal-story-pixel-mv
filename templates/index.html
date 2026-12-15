@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal Story Pixel MV Studio v4.0 · 交互预览器</title>
+  <title>Personal Story Pixel MV Studio v4.1 · Interactive Preview</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: #080a14; color: #e8ecf5;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", sans-serif;
       min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 16px; gap: 12px;
     }
@@ -27,15 +27,15 @@
   <div class="stage"><canvas id="display" width="1920" height="1080"></canvas></div>
   <div class="controls">
     <div class="row">
-      <button id="playBtn" class="primary">▶ 播放</button>
-      <button id="resetBtn">↺ 重头</button>
-      <select id="sceneJump"><option value="">📍 跳转场景...</option></select>
+      <button id="playBtn" class="primary">▶ Play</button>
+      <button id="resetBtn">↺ Restart</button>
+      <select id="sceneJump"><option value="">📍 Jump to Scene...</option></select>
       <input id="scrubber" type="range" min="0" max="20" step="0.05" value="0" />
       <span class="time" id="timeText">00:00.0 / 00:20.0</span>
     </div>
     <div class="row">
-      <button id="saveFrameBtn">📸 保存当前帧 PNG</button>
-      <label class="btn" for="audioFile">🎵 导入原曲音频 (MP3/M4A/WAV)</label>
+      <button id="saveFrameBtn">📸 Save PNG Frame</button>
+      <label class="btn" for="audioFile">🎵 Load Audio Track (MP3/M4A/WAV)</label>
       <input id="audioFile" type="file" accept="audio/*" />
     </div>
   </div>
@@ -116,7 +116,7 @@
       userAudio.src = URL.createObjectURL(f); hasAudio = true;
     });
     playBtn.onclick = () => {
-      playing = !playing; playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+      playing = !playing; playBtn.textContent = playing ? '⏸ Pause' : '▶ Play';
       if (playing) { lastTs = performance.now(); if (hasAudio) { userAudio.currentTime = curT; userAudio.play(); } requestAnimationFrame(loop); }
       else if (hasAudio) userAudio.pause();
     };
@@ -133,7 +133,7 @@
       if (!playing) return;
       curT = hasAudio && !userAudio.paused ? userAudio.currentTime : curT + (now - lastTs) / 1000;
       lastTs = now;
-      if (curT >= MV_DURATION) { playing = false; playBtn.textContent = '▶ 播放'; curT = MV_DURATION; }
+      if (curT >= MV_DURATION) { playing = false; playBtn.textContent = '▶ Play'; curT = MV_DURATION; }
       renderAtTime(curT);
       syncUI();
       if (playing) requestAnimationFrame(loop);

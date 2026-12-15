@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """
-Personal Story Pixel MV Studio v4.0 — 离线原生 1080p 渲染器 / 质检拼图生成器 / 单文件离线预览器
-用法：
-  1. 1 秒生成零服务器、双击即看的离线预览播放器（含场景跳转与单帧保存）：
+Personal Story Pixel MV Studio v4.1 — Cross-Platform 1080p Renderer, QC Contact Sheet & Offline Preview Builder
+Usage:
+  1. Build a zero-server double-click offline preview HTML player (offline_preview.html):
      python3 render_mv.py --build-preview
-  2. 导出全场景静帧 PNG（用于 Phase 6 逐帧视觉自检）：
-     python3 render_mv.py --stills-only --stills "2.5,7.5,12.5,18.2"
-  3. 导出全场景高清质检拼图 Contact Sheet（自动按 SCENE_SHOTS 采样并标注秒数）：
-     python3 render_mv.py --contact-sheet
-  4. 合成原曲音频并导出 1920x1080 30fps 成品 MP4（自动检测 song_audio.m4a，带末尾 3 秒淡出）：
-     python3 render_mv.py --fps 30 --duration 100.0 --audio song_audio.m4a --out MV_成品.mp4
+  2. Export full-scene still PNGs and/or a timestamped QC contact sheet:
+     python3 render_mv.py --stills-only --contact-sheet
+  3. Render a native 1920x1080 30fps MP4 synced with audio (auto-detects song_audio.m4a, 3s tail fade):
+     python3 render_mv.py --fps 30 --duration 90.0 --audio song_audio.m4a --out my_pixel_mv.mp4
 """
 
 import argparse
 import base64
 import math
 import os
+import platform
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -33,8 +33,42 @@ CORE_LOAD_ORDER = [
 ]
 
 
+def detect_system_browser() -> str | None:
+    """Auto-detect Chrome/Edge/Chromium across macOS, Windows, and Linux (falls back to Playwright Chromium)."""
+    sys_name = platform.system()
+    candidates = []
+    if sys_name == "Darwin":
+        candidates = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ]
+    elif sys_name == "Windows":
+        pf = os.environ.get("PROGRAMFILES", r"C:\Program Files")
+        pf86 = os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
+        local = os.environ.get("LOCALAPPDATA", "")
+        candidates = [
+            os.path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(local, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(pf86, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+        ]
+    else:
+        for cmd in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge"):
+            found = shutil.which(cmd)
+            if found:
+                return found
+
+    for path in candidates:
+        if path and os.path.exists(path):
+            return path
+    return None
+
+
 def collect_bundled_js() -> str:
-    """将 v4.0 core/*.js、lrc.js、可选扩展库与多幕 scenes_act*.js 剥离 import/export 后按严格依赖顺序拼装"""
+    """Bundle core/*.js, lrc.js, optional custom libs, and scenes_act*.js into a single script scope."""
     js_files = []
     for rel in CORE_LOAD_ORDER:
         if (ROOT / rel).exists():
@@ -47,7 +81,7 @@ def collect_bundled_js() -> str:
     if (ROOT / "scenes.js").exists():
         js_files.append("scenes.js")
     if not js_files:
-        raise RuntimeError(f"在 {ROOT} 未找到任何可打包的 JS 文件！")
+        raise RuntimeError(f"No bundleable JS files found in {ROOT}")
 
     chunks = []
     for rel in js_files:
@@ -98,7 +132,7 @@ window.renderAtTime = function(t) {
 def build_bundled_html() -> str:
     bundle_js = collect_bundled_js()
     return f"""<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head><meta charset="UTF-8"><style>
 * {{ margin: 0; padding: 0; box-sizing: border-box; }}
 html, body {{ width: 1920px; height: 1080px; overflow: hidden; background: #000; }}
@@ -114,10 +148,10 @@ window.renderAtTime(0);
 </body></html>"""
 
 
-def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双击预览版") -> str:
+def build_offline_player_html(title: str = "Personal Story Pixel MV · Offline Preview") -> str:
     bundle_js = collect_bundled_js()
     return f"""<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -126,7 +160,7 @@ def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双
     * {{ box-sizing: border-box; margin: 0; padding: 0; }}
     body {{
       background: #0b0e1c; color: #eef2fa;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", sans-serif;
       min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 16px; gap: 12px;
     }}
@@ -138,7 +172,7 @@ def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双
     button.primary {{ background: #6b46a8; border-color: #9b73e0; font-weight: 600; }}
     input[type="range"] {{ flex: 1; min-width: 180px; accent-color: #f2bc6d; }}
     input[type="file"] {{ display: none; }}
-    .time {{ font-variant-numeric: tabular-nums; font-size: 13px; color: #d4dcf5; min-width: 120px; text-align: right; }}
+    .time {{ font-variant-numeric: tabular-nums; font-size: 13px; color: #d4dcf5; min-width: 124px; text-align: right; }}
     .hint {{ font-size: 12px; color: #9aa7cf; }}
   </style>
 </head>
@@ -146,17 +180,17 @@ def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双
   <div class="stage"><canvas id="display" width="1920" height="1080"></canvas></div>
   <div class="controls">
     <div class="row">
-      <button id="playBtn" class="primary">▶ 播放 / 暂停</button>
-      <button id="resetBtn">↺ 重头</button>
-      <select id="sceneJump"><option value="">📍 跳转场景...</option></select>
+      <button id="playBtn" class="primary">▶ Play / Pause</button>
+      <button id="resetBtn">↺ Restart</button>
+      <select id="sceneJump"><option value="">📍 Jump to Scene...</option></select>
       <input id="scrubber" type="range" min="0" max="100" step="0.05" value="0" />
       <span class="time" id="timeText">00:00.0 (0.0s)</span>
     </div>
     <div class="row">
-      <button id="saveFrameBtn">📸 保存当前画面 PNG</button>
-      <label class="btn" for="audioFile">🎵 手动选择音频</label>
+      <button id="saveFrameBtn">📸 Save PNG Frame</button>
+      <label class="btn" for="audioFile">🎵 Load Audio Track</label>
       <input id="audioFile" type="file" accept="audio/*" />
-      <span class="hint">💡 拖动进度条看到想微调的画面，记下右侧秒数发给你的 AI 助手即可！</span>
+      <span class="hint">Tip: Scrub to any timestamp and share the exact second with your AI assistant to tweak a shot.</span>
     </div>
   </div>
   <audio id="userAudio" src="./song_audio.m4a" preload="auto"></audio>
@@ -201,7 +235,7 @@ def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双
     }});
     playBtn.onclick = () => {{
       playing = !playing;
-      playBtn.textContent = playing ? '⏸ 暂停' : '▶ 播放 / 暂停';
+      playBtn.textContent = playing ? '⏸ Pause' : '▶ Play / Pause';
       if (playing) {{
         lastTs = performance.now();
         if (hasAudio) {{ try {{ userAudio.currentTime = curT; }} catch (_) {{}} userAudio.play().catch(() => {{}}); }}
@@ -220,7 +254,7 @@ def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双
       if (!playing) return;
       curT = (hasAudio && !userAudio.paused) ? userAudio.currentTime : curT + (now - lastTs) / 1000;
       lastTs = now;
-      if (curT >= MV_DURATION) {{ playing = false; playBtn.textContent = '▶ 播放 / 暂停'; curT = MV_DURATION; }}
+      if (curT >= MV_DURATION) {{ playing = false; playBtn.textContent = '▶ Play / Pause'; curT = MV_DURATION; }}
       window.renderAtTime(curT);
       syncUI();
       if (playing) requestAnimationFrame(loop);
@@ -232,7 +266,7 @@ def build_offline_player_html(title: str = "Personal Story Pixel MV · 离线双
 
 
 def render_contact_sheet(page, times, out_file: Path, cols: int = 2):
-    """在浏览器离屏 Canvas 中直接拼出带时间戳与标签的高清质检 Contact Sheet PNG（零 Pillow 依赖！）"""
+    """Compose a timestamped QC contact sheet directly on an offscreen HTML5 Canvas (zero Pillow dependency)."""
     cell_w, cell_h = 960, 540
     rows = math.ceil(len(times) / cols)
     b64 = page.evaluate("""({ times, cols, rows, cellW, cellH }) => {
@@ -263,24 +297,24 @@ def render_contact_sheet(page, times, out_file: Path, cols: int = 2):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Personal Story Pixel MV Studio v4.0 离线 1080p 渲染器")
-    parser.add_argument("--fps", type=int, default=30, help="帧率（默认 30）")
-    parser.add_argument("--duration", type=float, default=None, help="总时长秒数（默认读取 MV_DURATION）")
-    parser.add_argument("--audio", type=str, default=None, help="原曲音频路径（默认自动检测同目录 song_audio.m4a）")
-    parser.add_argument("--no-audio", action="store_true", help="导出无声纯画面 MP4")
-    parser.add_argument("--offset", type=float, default=0.0, help="音频起始偏移秒数")
-    parser.add_argument("--out", type=str, default=None, help="输出 MP4 路径")
-    parser.add_argument("--build-preview", action="store_true", help="1 秒生成离线双击即看的 双击直接预览MV.html")
-    parser.add_argument("--stills-only", action="store_true", help="导出关键帧 PNG 样图")
-    parser.add_argument("--stills", type=str, default=None, help="逗号分隔的关键帧时间点秒数（留空则自动按 SCENE_SHOTS 中点采样）")
-    parser.add_argument("--contact-sheet", action="store_true", help="导出高清质检拼图 preview_frames/qc_contact_sheet.png")
-    parser.add_argument("--cols", type=int, default=2, help="Contact Sheet 每行列数（默认 2）")
+    parser = argparse.ArgumentParser(description="Personal Story Pixel MV Studio v4.1 — Offline 1080p Renderer")
+    parser.add_argument("--fps", type=int, default=30, help="Frame rate (default: 30)")
+    parser.add_argument("--duration", type=float, default=None, help="Total duration in seconds (default: MV_DURATION)")
+    parser.add_argument("--audio", type=str, default=None, help="Audio file path (auto-detects song_audio.m4a)")
+    parser.add_argument("--no-audio", action="store_true", help="Render silent MP4 without audio")
+    parser.add_argument("--offset", type=float, default=0.0, help="Audio start offset in seconds")
+    parser.add_argument("--out", type=str, default=None, help="Output MP4 path")
+    parser.add_argument("--build-preview", action="store_true", help="Build zero-server offline_preview.html")
+    parser.add_argument("--stills-only", action="store_true", help="Export still PNG frames only")
+    parser.add_argument("--stills", type=str, default=None, help="Comma-separated timestamps in seconds (default: SCENE_SHOTS midpoints)")
+    parser.add_argument("--contact-sheet", action="store_true", help="Generate preview_frames/qc_contact_sheet.png")
+    parser.add_argument("--cols", type=int, default=2, help="Contact sheet columns (default: 2)")
     args = parser.parse_args()
 
     if args.build_preview:
-        preview_out = ROOT / "双击直接预览MV.html"
+        preview_out = ROOT / "offline_preview.html"
         preview_out.write_text(build_offline_player_html(), encoding="utf-8")
-        print(f"[DONE] 已生成离线双击预览播放器：{preview_out} ({preview_out.stat().st_size / 1024:.1f} KB)")
+        print(f"[DONE] Built offline preview player: {preview_out} ({preview_out.stat().st_size / 1024:.1f} KB)")
         return
 
     audio_path = None
@@ -295,20 +329,26 @@ def main():
     )
 
     html = build_bundled_html()
-    print("[INFO] 已拼装 v4.0 单页离线渲染包，启动 Headless Chrome...")
+    browser_exe = detect_system_browser()
+    print(f"[INFO] Bundled v4.1 render package. Launching headless browser ({browser_exe or 'Playwright Chromium'})...")
 
     with sync_playwright() as p:
-        chrome_path = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
         launch_kwargs = {"headless": True}
-        if os.path.exists(chrome_path):
-            launch_kwargs["executable_path"] = chrome_path
-        browser = p.chromium.launch(**launch_kwargs)
+        if browser_exe:
+            launch_kwargs["executable_path"] = browser_exe
+        try:
+            browser = p.chromium.launch(**launch_kwargs)
+        except Exception as exc:
+            raise RuntimeError(
+                "Could not launch Chromium/Chrome. Install Chrome or run `playwright install chromium`."
+            ) from exc
+
         page = browser.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
         page_errors = []
         page.on("pageerror", lambda err: page_errors.append(str(err)))
         page.set_content(html, wait_until="load")
         if page_errors:
-            raise RuntimeError("前端脚本报错，请检查 JS 语法或跨文件重名声明：\n" + "\n".join(page_errors))
+            raise RuntimeError("Frontend JS error (check syntax or duplicate top-level identifiers):\n" + "\n".join(page_errors))
         page.wait_for_function("typeof window.renderAtTime === 'function'")
         page.evaluate("() => document.fonts.ready")
 
@@ -334,16 +374,16 @@ def main():
                     b64 = page.evaluate('t => { window.renderAtTime(t); return display.toDataURL("image/png").slice(22); }', t)
                     fname = stills_dir / f"frame_{t:05.1f}s.png"
                     fname.write_bytes(base64.b64decode(b64))
-                    print(f"[STILL] 已保存 {fname.name}")
+                    print(f"[STILL] Saved {fname.name}")
             if args.contact_sheet:
                 sheet_out = stills_dir / "qc_contact_sheet.png"
                 render_contact_sheet(page, sample_times, sheet_out, cols=args.cols)
-                print(f"[SHEET] 已生成质检拼图 {sheet_out} ({len(sample_times)} 帧)")
+                print(f"[SHEET] Saved QC contact sheet: {sheet_out} ({len(sample_times)} frames)")
             browser.close()
             return
 
         total_frames = int(round(mv_dur * args.fps))
-        print(f"[INFO] 开始渲染 {total_frames} 帧 ({mv_dur}s @ {args.fps}fps) -> {out_path.name}")
+        print(f"[INFO] Rendering {total_frames} frames ({mv_dur}s @ {args.fps}fps) -> {out_path.name}")
 
         cmd = [
             "ffmpeg", "-y",
@@ -367,10 +407,10 @@ def main():
                 cur_t = idx / args.fps
                 b64 = page.evaluate('t => { window.renderAtTime(t); return display.toDataURL("image/png").slice(22); }', cur_t)
                 proc.stdin.write(base64.b64decode(b64))
-                if (idx + 1) % (args.fps * 15) == 0 or idx + 1 == total_frames:
+                if (idx + 1) % (args.fps * 10) == 0 or idx + 1 == total_frames:
                     elapsed = time.time() - t0
                     pct = (idx + 1) / total_frames * 100
-                    print(f"[PROGRESS] {idx + 1}/{total_frames} ({pct:.1f}%) - 耗时 {elapsed:.1f}s")
+                    print(f"[PROGRESS] {idx + 1}/{total_frames} ({pct:.1f}%) - {elapsed:.1f}s elapsed")
         finally:
             if proc.stdin:
                 proc.stdin.close()
@@ -378,8 +418,8 @@ def main():
             browser.close()
 
         if ret != 0:
-            raise RuntimeError(f"FFmpeg 退出码异常: {ret}")
-        print(f"[DONE] 渲染完成：{out_path} ({out_path.stat().st_size / 1024 / 1024:.2f} MB)")
+            raise RuntimeError(f"FFmpeg exited with code {ret}")
+        print(f"[DONE] Render complete: {out_path} ({out_path.stat().st_size / 1024 / 1024:.2f} MB)")
 
 
 if __name__ == "__main__":

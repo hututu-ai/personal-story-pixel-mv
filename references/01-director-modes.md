@@ -1,44 +1,44 @@
-# 01 · 导演模式路由、前期访谈与实景调研协议
+# 01 · Director Modes, Discovery & Real-Landmark Research Protocol
 
-开工写第一行代码前，先用 1 轮清爽简洁的沟通把**事实边界、真实地标、人物形象与情绪导向**一次对齐，能直接消除 80% 返工。
-
----
-
-## 一、三大创作模式实操差异
-
-### Mode A · 私人定制长片（闺蜜 / 情侣 / 亲友 / 生日纪念）
-- **必问 4 件事**：
-  1. **歌曲与音频**：歌名、歌手、做全曲还是 90–120s 高潮精华版、本地音频/录屏路径。
-  2. **主角与萌宠定妆（强烈鼓励给生活照）**：几位主角、专属昵称、发型发长发色、眼镜框型（方框/圆框/无框）、日常标志穿搭与配饰（发卡、项链、斜挎包）；如有宠物必问品种与花色，**绝不凭空编造路人或宠物**。
-  3. **真实时间线与台词归属（⚠️ 高频返工点！）**：
-     - 核对关键事件先后因果（例：谁先表白？先回信还是先见面？）；
-     - 如要加对话气泡，核对每句台词**到底是谁说的**；
-     - 核对私密桥段是否用可爱像素隐喻（如脸红泡泡+心跳）方便转发；
-     - 核对结尾情绪导向（纯纪念 / 生日 / 明确求婚），**绝不擅自塞入未要求的“求婚”文案或文件名**。
-  4. **必须还原的真实地标与私人彩蛋**：具体校门、街道、App 原帖标题、餐馆、KTV 必点曲、歌手现场、旅行名场面。
-- **强制门禁（Phase 4）**：主角在 `core/characters.js`（或 `custom_sprites.js`）定妆后，先渲染放大定妆对比图给用户拍板，确认通过后再批量铺场景！
-
-### Mode B · 史诗 / 公益 / 群像燃向短片
-- **前期重点**：不问私生活细节，重点确认 **主题核心诉求、语言（纯英文/中文/双语）、目标时长（建议 80–100s 保持高燃密度）、是否需要调研真实新闻/国际报道/民众支援细节**。
-- **群像与节奏原则**：
-  - 覆盖多元肤色、年龄与职业（亚裔/非裔/拉丁裔/白人/长者/孩童/医护/邻居），使用 `core/characters.js` 的 `SKIN_TONES` 与多样发型自由组合；
-  - **全场零漫画对话气泡**，用镜头语言、举牌/烛光/和平鸽/孔明灯/牵手环抱地球讲故事；
-  - 镜头数量拉满（1 分半建议 **38–46 镜**），前段共情蓄力，中段跨文化团结，副歌踩点加速闪切直冲 IMAX 全屏高潮！
-
-### Mode C · 箱庭 / 概念视觉诗
-- **前期重点**：确认核心空间母题（一座老城、一所校园、四季海边、故乡院落）、日夜气候弧线（晨光 → 午后 → 雨夜 → 星空/拂晓）。
-- **视角编排**：交替使用 **横版 6 层景深风光 + 雨夜纵深巷道水洼倒影 + Niwa 2.5D 悬浮轴测箱庭浮岛**，地标只用极简 `drawDioramaPin` 半透明圆角微胶囊标示。
+Align facts, chronology, character looks, and real landmarks in one concise round before writing code — this alone eliminates 80% of rework.
 
 ---
 
-## 二、实景调研前置协议（零脑补铁律）
+## 1. Mode-Specific Discovery Checklists
 
-只要分镜涉及以下任意对象，**写代码前必须用 `search_web` 查清真实视觉特征**，并在分镜表中写明每场 **3 个不可替代的真实辨识物件**：
+### Mode A · Personal Story Feature (Friends / Couples / Family / Anniversaries)
+Ask 4 clean questions up front:
+1. **Song & Audio**: Song title, artist, full track vs. 90–120s highlight cut, local audio/video file path.
+2. **Protagonists & Pets (Photos Strongly Encouraged)**: Number of leads, nicknames, hair length/style/color, glasses frame shape (square/round/none), signature outfits & accessories (hairclip, necklace, crossbody bag). For pets, confirm exact breed and coat pattern — **never invent unrequested pets or background crowds**.
+3. **Real Timeline & Quote Ownership (High-Rework Zone!)**:
+   - Verify exact causal order (e.g., who confessed first? reply before meeting or vice versa?);
+   - Confirm **who actually spoke** each quoted line before placing speech bubbles;
+   - Agree on tasteful cute pixel metaphors for intimate/private moments if the video will be shared publicly;
+   - Confirm closing tone (pure keepsake, birthday gift, or proposal — **never add unrequested "proposal" wording or filenames**).
+4. **Real Landmarks & Easter Eggs**: Specific campus gates, city streets, app/forum screens, restaurants, KTV songs, concerts, or travel highlights.
+- **Mandatory Phase 4 Gate**: Craft lead characters in `core/characters.js` (or `custom_sprites.js`), render an enlarged look-dev comparison PNG, and get user sign-off **before** coding all scenes.
 
-| 题材类别 | 必须查清的 3 个视觉特征 |
+### Mode B · Epic / Ensemble Tribute (Charity / Social Impact / Anthems)
+- **Discovery Focus**: Core theme & emotional message, subtitle language (English / Chinese / bilingual), target duration (80–100s works best for high-energy pacing), and whether to research real news coverage or community vigils via `search_web`.
+- **Visual Strategy**:
+  - Represent diverse skin tones, ages, and hairstyles via `SKIN_TONES` and `CHARACTER_PRESETS`;
+  - **Zero cartoon speech bubbles** — tell the story purely through visuals, candlelight, doves, sky lanterns, and linked hands;
+  - High cut density (**38–46 shots in ~90s**): empathetic opening → cross-cultural solidarity → accelerando beat-cuts → full-screen IMAX climax.
+
+### Mode C · Diorama / Visual Poem (Atmosphere / City / Campus Map)
+- **Discovery Focus**: Core spatial motif (old town, campus, coastal road, home courtyard) and time-of-day arc (dawn → afternoon → rainy night → starlit dusk).
+- **Viewpoint Rhythm**: Alternate side-view 6-plane landscapes, rainy-night depth alleys with planar puddle reflections, and lush Niwa 2.5D floating archipelago dioramas labeled only with minimal `drawDioramaPin` pills.
+
+---
+
+## 2. Real-Landmark Research Protocol (Zero Guessing)
+
+Whenever a scene depicts a real place, app, celebrity, or pet breed, run `search_web` **before coding** and list **3 unmistakable visual identifiers** in the storyboard:
+
+| Subject Type | 3 Required Visual Identifiers |
 | --- | --- |
-| **大学校门 / 城市地标** | 校门真实建筑结构与校名字体颜色、背后标志建筑（如光华楼/塔楼）、广场台阶材质 |
-| **真实 App / 网页界面** | 品牌主色、顶部导航结构、真实原帖标题与卡片排布（如豆瓣绿、小组标签） |
-| **特色场所（市场/理发店/自习室/舞厅/KTV）** | 真实空间透视与专属陈设（如菜市场悬吊价牌与红塑胶灯罩、高校自习室木条长桌与台灯、理发店转灯与大镜台），**严禁把不同室内画成同一张模板** |
-| **真实歌手 / 明星 / 影视致敬** | 标志性发型、舞台穿搭与乐器/灯光色系 |
-| **新闻 / 社会事件** | 真实人物姓名/年龄/地点、各地守夜/游行/献花支援细节（确保尊重事实与克制庄重） |
+| **University Gates / City Landmarks** | Exact gate silhouette & sign color, iconic backdrop tower/building, plaza stonework |
+| **Real Apps / Websites** | Brand primary color, top navigation layout, exact post title & card structure |
+| **Distinctive Venues (Market / Salon / Study Hall / KTV / Dance Studio)** | Authentic perspective & signature props (hanging market price tags, study-desk lamps, barber pole + mirrors) — **never copy-paste the same room layout** |
+| **Real Singers / Film Homages** | Signature hairstyle, stage outfit, lighting palette, or iconic choreography beats |
+| **News / Community Tributes** | Verified names/ages/locations and authentic community vigil details handled with dignity |

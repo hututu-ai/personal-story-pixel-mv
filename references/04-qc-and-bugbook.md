@@ -1,41 +1,41 @@
-# 04 · Phase 6 100% 审片门禁与 12 大高频穿帮 Bug 防御手册
+# 04 · Phase 6 100% Visual QC Gate & 13-Bug Defense Table
 
-**硬规矩：严禁只抽查 3–4 张图就宣称完成，更严禁把满是穿帮的初稿丢给用户逐帧挑刺！**
+**Hard Rule**: Never sample only 3 frames and declare victory, and never hand a buggy rough draft to the user to debug frame by frame!
 
 ---
 
-## 一、Phase 6 标准执行流程
+## 1. Phase 6 Self-Audit Workflow
 
-1. **生成全片全场景静帧与高清质检拼图**：
+1. **Generate full-film still frames and timestamped QC contact sheet**:
    ```bash
    rm -rf preview_frames && python3 render_mv.py --stills-only --contact-sheet
    ```
-   - 短片（≤ 12 镜）：直接检查 `preview_frames/qc_contact_sheet.png` + 放大细看重点单帧；
-   - 长片（13–48 镜）：按场景表传入全部时间点（多段场景每半段各取 1 帧），分批用 `read_file` **100% 一张不落肉眼审片**。
-2. **按 5 维打分（每帧必须 ≥ 9.5/10 才准进 Phase 7）**：
-   - **画质丰满度**：无空墙、无纯色平草地、无圆球树、无模板复用、前景纵深到位；
-   - **零几何穿帮**：对照下方 12 大 Bug 逐项扫雷；
-   - **物理与常识**：脚踏实地、坐姿贴椅面、蛋糕在桌上、床/车/箱比例正常；
-   - **人物与文字**：脸与配饰未被遮挡、特写一致、字幕单句不压黑边、气泡尾尖指对人；
-   - **歌词对轨**：此刻底部歌词与画面意象清晰呼应。
-3. **凡自己看着不顺眼的帧，立刻改完并重出样图复验**；MP4 导出后用 `ffprobe` 检查时长/1080p/音轨，并用 `ffmpeg` 从实片抽 2 帧 `read_file` 复核压缩锐度。
+   - Short films (≤ 12 shots): inspect `preview_frames/qc_contact_sheet.png` + zoom into key individual PNGs via `read_file`.
+   - Long features (13–48 shots): pass timestamps covering **every scene** (and both halves of multi-beat scenes) and visually inspect 100% of them in batches.
+2. **Score every frame on 5 gates (must reach ≥ 9.5/10 before Phase 7)**:
+   - **Visual Richness**: Zero bare walls, flat green strips, circle trees, lonely floating rhombuses, or copy-pasted room templates.
+   - **Zero Rendering Glitches**: Check against all 13 bugs below.
+   - **Physical Sense**: Feet grounded on floor/steps, seated characters flush on chairs/saddles, cakes on tables (never on the floor), sensible furniture proportions.
+   - **Characters & Overlays**: Faces/accessories unobstructed, consistent zoomed close-ups, single-line subtitles clear of letterbox bars, speech bubble tails pointing at the actual speaker.
+   - **Lyric Alignment**: Bottom subtitle visibly echoed in the frame's lighting, props, or action.
+3. **Fix any imperfect frame immediately and re-verify**. After rendering the final MP4, run `ffprobe` and extract 2 real MP4 frames via `ffmpeg` to confirm crisp encoding.
 
 ---
 
-## 二、12 大高频渲染穿帮 Bug 防御手册（症状 → 根因 → 正确写法）
+## 2. Thirteen High-Frequency Pixel Rendering Bugs (Symptom → Root Cause → Fix)
 
-| # | 穿帮症状 | 真实根因 | 正确写法 |
+| # | Visual Symptom | Root Cause | Exact Fix |
 | --- | --- | --- | --- |
-| **1** | 室内窗外同高度的墙面/月亮被整行抹白 | 误在局部窗口/屏幕里调用了全宽 `pb.ditherSky()` | 局部窗口、屏幕、画框内渐变**一律改用 `pb.ditherRect(x, y, w, h, ...)`** |
-| **2** | 路灯/建筑斜投影被捏成 1px 细黑线或蝴蝶结 | `pb.shadePoly` 四个顶点左右交叉打结 | 4 顶点严格按顺时针/逆时针有序排列，不直接乘负号颠倒底边两点 |
-| **3** | 斜坡/滑雪道远端右下角漏出一块黑底 | 天空或远山循环 `endY` 没画到斜坡最低 `y` 值以下 | 背景天空与远山必覆盖至 `max(slopeY) + 4` 以下 |
-| **4** | 双峰凹谷画面正中出现明显竖直色块接缝 | 左右半屏硬切 `px < mid ? L : R` | 中心 50px 区间用 `smoothstep` 对山脊光照做 `lerp` 融合 |
-| **5** | 湖面/海面出现假理发店斜向条纹 | 水波用了 `sin(px + py)` | 严格纯水平拉伸：`valueNoise2d(px * 0.08, py * 0.80)` 或逐行水平高光条 |
-| **6** | 斜向木栈道木板溢出到周边沙滩或水面 | 逐像素画木板未裁剪边界 | 用精确多边形上下边界不等式裁剪，或先画水面再严格裁内填板 |
-| **7** | 牵手排排站角色长出“四只手”穿帮 | 外部画了牵手连接臂，角色内部又画了默认垂臂 | 外部画牵手链时给角色传 **`pose: 'none'`** 隐藏默认手臂 |
-| **8** | 角色眼睛像戴了实心墨镜黑块 | 眼镜画成实心深色半透明矩形 | 一律用 1px 镂空细框（四条 1px 边 + 1px 鼻梁，核心留空露眼） |
-| **9** | 长发正面遮掉了毛衣、项链或斜挎包 | 先画躯干后画整块后发 | `drawCharacter` 严格遵循 **后发层 → 腿 → 躯干配饰 → 前发刘海** 绘制序 |
-| **10** | 拍立得吐纸时相机上方天空出现色阶断层 | 吐纸遮挡靠重画半截天空覆盖 | 吐纸前先 `savedTop = pb.buf32.slice(0, slotY * W)`，画完照片再 `pb.buf32.set(savedTop, 0)` 无损还原 |
-| **11** | 角色原地一直抽搐弹跳 / 莫名左右滑行 | 待机套了 `Math.sin(t * 8)` 或无步态平推 | 站立待机双脚稳踩地面（仅 1px 缓慢呼吸），位移必配 `pose: 'walk'` |
-| **12** | 微距手部特写画成“香肠/冰棒棍” | 用大半径 `thickLine` 粗暴拼手指 | 改用中近景完整角色互动，或用精细多边形 + 关节高光塑形 |
-| **13** | 2.5D 轴测箱庭空荡单薄，像一小块菱形漂在空蓝屏里 | 主岛太小、只有 1 间小屋、背景只有纯色天空和 2 朵云 | 主岛宽度拉满至 70–85%，背景补齐**远山剪影 + 伴生小浮岛 + 多层云海 + 悬崖瀑布**，岛内铺满**建筑群 + 院门 + 菜圃 + 池塘 + 参天主树与树荫** |
+| **1** | Wall or moon at window height gets wiped horizontally | Called full-width `pb.ditherSky()` inside a bounded window/screen | Always use **`pb.ditherRect(x, y, w, h, ...)`** for bounded windows, screens, and frames |
+| **2** | Diagonal cast shadow collapses into a 1px line or bowtie | `pb.shadePoly` vertices crossed left-to-right | Keep all 4 vertices strictly clockwise/counter-clockwise; never invert bottom-edge X order with a minus sign |
+| **3** | Dark corner gap under a sloped hill, lake, or ski run | Sky/lake/mountain loop `endY` stopped above the slope's lowest Y | Extend background sky/lake/mountains at least `4px` below `max(slopeY)` |
+| **4** | Noticeable vertical seam down the middle of twin valleys | Hard conditional `px < mid ? L : R` switching ridge lighting | Blend across a ~50px center band with `smoothstep` + `lerp` |
+| **5** | Lake or sea shows fake diagonal barber-pole stripes | Water ripple used `sin(px + py)` | Use strictly horizontal stretching (`valueNoise2d(px * 0.08, py * 0.80)` or per-row horizontal streaks) |
+| **6** | Angled boardwalk planks spill onto adjacent sand/water | Planks painted without polygon bounds | Clip per-pixel against exact upper/lower diagonal edge inequalities |
+| **7** | Hand-holding lineup characters sprout "four arms" | External connecting arms drawn while character also draws default arms | Pass **`pose: 'none'`** to `drawCharacter` whenever external linked arms are drawn |
+| **8** | Character eyes look like solid dark sunglasses blocks | Glasses rendered as filled dark rectangles | Draw 1px hollow frames (4 edge lines + 1px bridge) leaving eye pixels open |
+| **9** | Long hair covers front sweater, necklace, or bag strap | Torso drawn before back-hair mass | Draw strictly in order: **back hair → legs → torso & accessories → front hair/bangs** |
+| **10** | Sky color-bands above camera while Polaroid photo ejects | Masked ejected photo by repainting half the sky | Snapshot `savedTop = pb.buf32.slice(0, slotY * W)` before drawing photo, then restore with `pb.buf32.set(savedTop, 0)` |
+| **11** | Standing characters bounce up/down or slide sideways | Applied `Math.sin(t * 8)` to idle Y or moved X without walk cycle | Keep idle feet grounded (gentle 1px breath only); pair horizontal movement with `pose: 'walk'` |
+| **12** | Macro hand close-up looks like crude "sausage fingers" | Built fingers out of oversized `thickLine` strokes | Use medium-close full character interaction or carefully shaded polygonal hands |
+| **13** | 2.5D isometric diorama feels empty in a blank blue void | Tiny island with 1 house stranded in 65% plain sky gradient | Scale hero island to 70–85% width, add **distant mountains + satellite islets + sea of clouds + cliff waterfall**, and fill island with **building cluster, gate, garden beds, pond & hero giant tree** |

@@ -2,6 +2,14 @@
 
 All notable changes to **`personal-story-pixel-mv`** are documented in this file.
 
+## [v4.1.0] - 2026-12-15 (Global Launch Edition)
+
+### Added & Changed
+- **English-First Global Documentation & Bilingual Support**: Rewrote `README.md`, `SKILL.md`, and all 4 `references/01..04.md` manuals in crisp English with a Language-Mirroring Rule (automatically matching English, Chinese, Japanese, etc.), while preserving full Chinese documentation in `README.zh-CN.md`.
+- **Cross-Platform Template Internationalization**: Localized `templates/lrc.js`, `templates/index.html`, and `templates/render_mv.py` (`offline_preview.html`) to English and added cross-platform Chrome/Edge/Chromium auto-detection for **macOS, Windows, and Linux**.
+- **Zero-Copyright 1080p Showcase Media**: Replaced the 24 MB copyrighted demo audio track with a 100% original, pure-code 20s 1080p showcase (`assets/v4_showcase_1080p.mp4`), lightweight 2.3 MB nearest-neighbor highlight GIF (`assets/v4_showcase.gif`), and 2×2 showcase grid (`assets/v4_showcase_grid.png`).
+- **Enriched Niwa 2.5D Archipelago & 6 Personalized Finale Archetypes**: Added `drawIsoGardenPlot`, `drawIsoPond`, `drawIsoGate`, cliffside waterfalls, and satellite floating islets to `core/world.js`; upgraded Scene 4 to an IMAX Twilight Viaduct Train & Lanterns finale and expanded `03-cinematography-editing.md` with 6 equal, personalized finale archetypes.
+
 ## [v4.0.0] - 2026-12-15
 
 ### Changed (Full Architecture Overhaul)

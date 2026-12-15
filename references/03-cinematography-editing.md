@@ -1,53 +1,53 @@
-# 03 · 歌词双层对轨、电影运镜与分镜配方（v4.0）
+# 03 · Lyric Alignment, Cinematography & Finale Archetypes (v4.1)
 
-Phase 3 写分镜表与 Phase 5 编排 `scenes.js` 时必读。核心目标：让画面与音乐严丝合缝，告别“PPT 幻灯片”和“歌词画面各唱各的”。
-
----
-
-## 一、歌词意象 × 故事「双层强对轨」分镜规范
-
-发给用户确认的分镜表**必须包含 5 列**：
-`时间轴` ｜ `单行歌词` ｜ `画面主体故事` ｜ **`歌词意象视觉锚点（必填）`** ｜ `视角与运镜（横版/雨夜/箱庭/特写）`
-
-- **双层绑定法则**：哪怕这一镜讲的是具体生活事件，也必须在光影、天气、道具或粒子里自然织入此刻歌词的具象意象：
-  - 唱到「清晨 / 阳光」→ 硬阶斜射 `drawPixelGodRays` 晨光；
-  - 唱到「梧桐 / 落叶 / 漂泊」→ 窗外或夜空缓缓飘过的金色落叶；
-  - 唱到「雨 / 淋湿 / 泪」→ `drawCinematicRain` + `applyPuddleReflection`；
-  - 唱到「夕阳 / 鸽子 / 自由」→ 漫天晚霞 + `drawPeaceDove` 振翅白鸽；
-  - 唱到副歌爆发/救赎句 → 画面瞬间冷暖反转（如冷蓝失落 → 推门暖金光浪点亮全屏）！
-- **片头呼吸感**：前奏前 `4–6s` 留出舒缓淡入与片名错峰浮现，绝不开场 1 秒猛塞密集文字。
-- **过程感微演出**：任何重要情感动作（递信拆封、礼物开箱、喊靠紧后两人挪近再咔嚓、拍立得吐纸显影）必须拆成 **2–3 拍连贯过程动画**；> 4.5s 的单镜头必拆 **Beat 1 → Beat 2 → Beat 3** 递进演技。
+Read during Phase 3 (storyboarding) and Phase 5 (coding `scenes.js`) to keep visuals tightly married to music and rhythm.
 
 ---
 
-## 二、每镜微动态 × 电影运镜 × 情绪加速剪辑曲线
+## 1. Dual Lyric × Story Alignment Table
 
-1. **每镜 ≥ 4 组独立微动态（Living Ecosystem）**：水流滚动、云雾漂移、垂藤/草浪/发梢风动、灯火呼吸、花瓣/火星/雨滴/白鸽，让每一帧都“活着”。
-2. **声明式电影运镜（`SCENE_SHOTS` + `composeCameraFX`）**：
-   - 严禁全片固定机位！在 `scenes.js` 导出 `SCENE_SHOTS` 数组与 `getCameraFX(t)`，为相邻镜头交错分配 `zoomIn` / `zoomOut` / `panLeft` / `panRight` / `driftUp`。
-   - **IMAX 高潮开画**：前中段保持 `barH: 40–44`（2.35:1 电影宽银幕黑边），在副歌主鼓点炸裂那一帧触发 `climaxTime`（金色圣光闪爆 `flashAlpha` + 指数衰减微震 `shake` + `barH: [44, 0]` 轰然拉开 16:9 全屏 IMAX！）。
-3. **情绪加速剪辑曲线（尤其适用 Mode B 史诗/燃向短片）**：
-   - 前段铺陈：`2.5–3.5s / 镜`（建立情绪与思乡/共鸣细节）；
-   - 中段推进：`1.6–2.2s / 镜`（多场景跨地域呼应）；
-   - 副歌前 5 秒蓄力：`0.8–1.1s / 镜` 一拍一镜连环闪切，直冲主鼓点核爆释放！
-4. **单句一行高清字幕**：`lrc.js` 每条只放一个短句（绝不逗号拼接两句），`drawSubtitleOverlay` 会自动依据 `barH` 将字幕抬离底部黑边。
+Every storyboard presented to the user **must have 5 columns**:
+`Timestamp` | `Single-Line Lyric` | `Core Story Moment` | **`Lyric Visual Anchor (Required)`** | `Viewpoint & Camera Move`
+
+- **Dual-Binding Rule**: Even during concrete personal memories, weave the lyric's imagery or emotional shift into lighting, weather, props, or particles (dawn → `drawPixelGodRays`; rain → `drawCinematicRain` + puddle mirror; sunset/doves → golden sky + `drawPeaceDove`; chorus lift → cold-to-warm light burst).
+- **Opening Breath**: Give the intro `4–6s` of cinematic fade-in and staggered title reveal — never slam into cluttered UI at `t = 1s`.
+- **Micro-Choreography**: Break key emotional beats (passing & opening a letter, stepping closer for a photo, opening a door to flood a room with light) into **2–3 continuous animation beats**. Any shot longer than `4.5s` must progress across `Beat 1 → Beat 2 → Beat 3`.
 
 ---
 
-## 三、8 大实战高分分镜配方
+## 2. Living Micro-Motion, Camera Choreography & Accelerando Editing
 
-1. **诗意抽象开场（前奏 0–8s）**：银河孤点缓缓推近成小星球、复古钟楼径向表盘（`drawAnalogClock`）或云海悬浮记忆岛，不与后文日常街景撞景。
-2. **高级孤独日常**：不加灰暗滤镜，保持清透暮紫夜色，用“双人餐桌旁空椅子 + 热饭白汽 + 手机微光”或“雨夜独行斑马线”讲孤独。
-3. **强反差破冰转折（5–6s）**：前 2.5s 冷色室内低谷 → 另一主角推门伸手暖光倾泻 → 鼓点硬切高饱和明媚山谷/晴空海滩！
-4. **Niwa 2.5D 记忆浮岛过场（4–6s）**：把一整个校园/老家/同居街区浓缩在悬浮轴测岛上，配 `drawIsoTiledHouse` + `drawIsoSakuraTree` + `drawDioramaPin` 微胶囊，衔接大篇章转换极高级。
-5. **雨夜倒影慢镜头（4–6s）**：80/20 冷靛暖灯街角 + 纵深小巷 + `applyPuddleReflection` 真水洼镜像 + 两人共撑大黄伞，情绪浓度拉满。
-6. **电影名场面复刻致敬**：如海边暮紫《La La Land》三段爵士编舞、天台砖墙女儿墙看流星与悬浮溶解拍立得（`drawFloatingMemoryPolaroid`）、黄昏阶梯擦肩回头。
-7. **快切回忆蒙太奇（4 连切，每镜 1.8–2.5s）**：咖啡馆举杯 → 影院银幕映出真实片名 → 深夜灯牌街角 → KTV 合唱必点曲，适合副歌前堆叠。
-8. **6 大电影感大结局原型库（因人定制、百花齐放）**：
-   每个人的故事都有独一无二的记忆点，不要只用单一套路；在 Phase 1 可结合歌曲氛围与人物特质，从以下 6 种平等原型中挑选（或为对方量身共创专属结尾）：
-   - **原型 A · 暮海列车 / 渡轮驶向地平线**：IMAX 宽银幕拉开，发光海上高架列车或渡轮载着暖灯缓缓驶过金色海湾，主角并肩立在彩灯露台背影目送烟花与孔明灯升空——极适合成长、毕业、异地奔赴与治愈纪念；
-   - **原型 B · 拍立得吐纸显影**：夕阳背影并肩 → 镜头推近转身比耶 → 快门白闪 → 复古拍立得相机搭配 `pb.buf32.slice(0, slotY * W)` 无损裁剪缓缓吐出合影由暗显影为全彩——仪式感拉满，适合爱拍照、重纪念日的亲友/恋人；
-   - **原型 C · 万家灯火推拉远景（Home Light Pull-Out）**：从室内拥抱/干杯缓缓拉出窗外，展示夜雪或星海下的整栋老洋房/公寓楼，唯独那一扇暖窗始终亮着灯；
-   - **原型 D · 35mm 电影胶片卷轴 / 手账本缓缓合上**：横向划过本片 4–6 格真实高光小画框，或一页手账本在风中缓缓合上压住干花与落款日期；
-   - **原型 E · 云端群岛 / 城市天际线升镜收束（Drift-Up Sky）**：镜头从主角背影缓缓仰升（`driftUp`）越过屋檐与树冠，进入浩瀚星穹/朝霞留白，浮现片名与专属寄语；
-   - **原型 F · 史诗群像环抱地球 / 和平鸽破晓（Mode B 专属）**：多元人群手拉手环抱发光地球（`pose: 'none'` + 外画统一连手弧臂）+ 漫天和平鸽与孔明灯 + 纯净铭文。
+1. **≥ 4 Independent Ambient Motions per Shot**: Flowing streams, drifting clouds/mist, swaying vines/grass/hair, pulsing lanterns, falling petals/sparks/rain/doves.
+2. **Declarative Cinema Camera (`SCENE_SHOTS` + `composeCameraFX`)**:
+   - Export `SCENE_SHOTS` and `getCameraFX(t)` from `scenes.js`, alternating `zoomIn`, `zoomOut`, `panLeft`, `panRight`, and `driftUp` across consecutive shots so the film never feels like a locked-tripod slideshow.
+   - **IMAX Climax Reveal**: Frame buildup acts in `2.35:1` cinema letterbox (`barH: 40–44`), then fire `climaxTime` on the main chorus drop — triggering golden `flashAlpha`, damped bass `shake`, and expanding letterbox bars `barH: [44, 0]` into full `16:9` IMAX.
+3. **Accelerando Editing Curve (Essential for Epic/Hype MVs)**:
+   - Act 1 (Setup): `2.5–3.5s / shot`;
+   - Act 2 (Momentum): `1.6–2.2s / shot`;
+   - Pre-Chorus Ramp (final 5s before drop): `0.8–1.1s / shot` beat-synced flash cuts straight into the IMAX release.
+4. **Single-Line Subtitles**: Strictly one short phrase per entry in `lrc.js`. `drawSubtitleOverlay` automatically lifts text clear of `barH`.
+
+---
+
+## 3. Seven Proven Mid-Film Scene Recipes
+
+1. **Poetic Abstract Opening (0–8s)**: Drifting cosmic speck zooming into a tiny planet, velvet radial-dithered clock tower (`drawAnalogClock`), or misty cloud archipelago — avoids clashing with street scenes later.
+2. **Elevated Solitude**: Keep clean twilight-mauve lighting (no muddy gray filter); express loneliness via composition (an empty second chair across steaming rice, solitary crosswalk headlights).
+3. **High-Contrast Breakthrough (5–6s)**: `2.5s` cool indigo low point → second lead opens the door flooding warm gold → beat-cut into sunlit alpine valley or coastal hike.
+4. **Niwa 2.5D Archipelago Transition (4–6s)**: Condense an entire campus, hometown, or neighborhood into a lush floating isometric island with waterfall, garden beds, pond, courtyard houses, and `drawDioramaPin` pills.
+5. **Rainy-Night Mirror Slow Shot (4–6s)**: 80/20 indigo/warm storefront + receding side alley + `applyPuddleReflection` + shared yellow umbrella.
+6. **Classic Film Homage**: Recreate favorite movie moments using the real protagonists' exact hair and faces (e.g., twilight seaside *La La Land* 3-beat dance, rooftop brick wall + floating memory Polaroids, sunset staircase glance).
+7. **Rapid Memory Montage (4 cuts × 1.8–2.5s)**: Cafe toast → cinema screen showing real movie title → neon street corner → KTV chorus — ideal right before the final chorus.
+
+---
+
+## 4. Six Personalized Cinema Finale Archetypes (Tailor to Each Story!)
+
+Every person's story deserves an ending that feels uniquely theirs — offer or tailor from these **6 equal archetypes** (or co-create a bespoke one) rather than defaulting to a single repetitive ending:
+
+- **Archetype A · Twilight Viaduct Train / Ferry into Horizon**: IMAX letterbox opens onto a glowing coastal stone viaduct as a warm-lit pixel train glides over the sunset sea while protagonists watch lanterns and fireworks rise from a fairy-lit terrace.
+- **Archetype B · Polaroid Eject & Develop**: Sunset silhouettes → push-in peace-sign turn → warm shutter flash → retro Polaroid camera smoothly ejecting and developing the photo using lossless `pb.buf32.slice(0, slotY * W)` masking.
+- **Archetype C · Home Window Pull-Out**: Pull back from a warm indoor hug/toast out through the window to reveal the whole snow-dusted or starlit apartment building, with that one warm window glowing in the night.
+- **Archetype D · 35mm Filmstrip / Storybook Close**: Scroll a horizontal 35mm filmstrip of 4–6 miniature highlight frames from the MV, or gently close an illustrated scrapbook over pressed flowers and the date.
+- **Archetype E · Drift-Up Sky Archipelago / City Skyline**: Slowly tilt upward (`driftUp`) past rooftops and blossoms into an expansive starry or dawn sky for the title card and dedication.
+- **Archetype F · Ensemble Earth & Dawn Doves (Mode B)**: Diverse cast holding hands around a glowing Earth (`pose: 'none'` + external linked arm arcs) surrounded by ascending sky lanterns and peace doves.
