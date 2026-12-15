@@ -4,7 +4,7 @@
 
 **把一首歌和一段真实的人生回忆，用纯代码拍成一部 1080p 手绘级像素叙事音乐 MV**
 
-[![Version](https://img.shields.io/badge/Version-v3.1.0-ff9f43?style=for-the-badge)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v4.0.0-ff9f43?style=for-the-badge)](./CHANGELOG.md)
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-Antigravity_%7C_Claude_Code_%7C_Codex-7c5cff?style=for-the-badge)](./SKILL.md)
 [![Output](https://img.shields.io/badge/Output-1920x1080_30fps_MP4-ff7aa8?style=for-the-badge)](#真实成片展示带我走闺蜜专属定制-mv)
 [![Pure Code](https://img.shields.io/badge/Pure_Code-Zero_AI_Video_API-58c4dd?style=for-the-badge)](#手绘级像素美学引擎)
@@ -195,30 +195,31 @@ git clone https://github.com/hututu-ai/personal-story-pixel-mv.git ~/.agents/ski
 
 ```text
 personal-story-pixel-mv/
-├── SKILL.md                                # Skill 主入口与 7 阶段完整导演工作流（v3.1）
+├── SKILL.md                                # Skill 主入口：3 大题材路由 + 7 阶段门禁与红线（v4.0）
 ├── README.md                               # 项目说明、成片画廊与安装使用指南
-├── CHANGELOG.md                            # 版本演进记录（v1.0 → v3.1）
+├── CHANGELOG.md                            # 版本演进记录（v1.0 → v4.0）
 ├── LICENSE                                 # MIT 开源协议
 ├── .github/ISSUE_TEMPLATE/                 # Bug 反馈 / 功能建议 / 作品投稿模板
-├── references/                             # 导演与像素美术核心参考文档
-│   ├── director-interview-guide.md         # 导演前期访谈指南（1/2/多人故事与彩蛋挖掘）
-│   ├── pixel-art-aesthetics-guide.md       # 独立手绘级像素 MV 美学圣经（v3.1 13 大法则）
-│   ├── scene-recipes.md                    # 8 套高分分镜配方、歌词隐喻表与电影致敬编舞
-│   └── visual-craft-checklist.md           # 视觉工艺与 100% 全场景防穿帮工程自检清单
-├── templates/                              # 经过冷启动实测的 1080p 黄金工程模板
-│   ├── engine_hd.js                        # v3.1 480×270 丰满光影 + 物理大气着色器引擎
-│   ├── engine.js                           # v3.1 320×180 像素帧缓冲 + FBM/投影/水洼倒影/雨丝引擎
-│   ├── painterly_kit.js                    # v3.0 320×180 原生丰满光影组件库（柔云/雕塑树冠/草浪/花草）
-│   ├── scene_kit.js                        # 8 套大师色板 + 砖墙/天际线/月亮/彩云/灯串/时钟组件
-│   ├── sprites.js                          # 5 种发型通用 Q 版人物 + 背影奔跑 + 双人舞 + 拍立得道具
-│   ├── lrc.js                              # 单句一行歌词时间轴 + 统一 drawOverlay 单一真相源
-│   ├── scenes.js                           # 黄金 3 幕可运行起手骨架（宇宙孤点/海边舞/拍立得结局）
-│   ├── index.html                          # 浏览器实时 1080p 交互预览器
-│   └── render_mv.py                        # v3.0 6× 提速离线 1080p MP4 渲染器 + --build-preview 离线播放器
+├── references/                             # 4 份正交导演与像素美术参考手册
+│   ├── 01-director-modes.md                # 3 大创作模式（私人定制/史诗群像/箱庭视觉诗）与实景调研协议
+│   ├── 02-visual-bible.md                  # 6 大像素画质支柱（6层景深/光影色板/雕塑自然/雨夜反射/2.5D箱庭/演技）
+│   ├── 03-cinematography-editing.md        # 歌词双层对轨、加速剪辑曲线、运镜与 IMAX 开画、8 大分镜配方
+│   └── 04-qc-and-bugbook.md                # Phase 6 100% 审片门禁与 12 大高频渲染穿帮 Bug 防御手册
+├── templates/                              # v4.0 统一模块化 1080p 像素电影引擎模板
+│   ├── core/
+│   │   ├── engine.js                       # 统一像素帧缓冲核心（默认 480×270 4×，一行切换 320×180 6×）
+│   │   ├── atmosphere.js                   # Additive Bloom、真水洼镜像、分层斜雨、硬阶光束、色板硬锁、网点雾、焰烟
+│   │   ├── world.js                        # 10 套色板、6 层法线雪山、S 溪流、4 阶雕塑树、树框、Niwa 轴测浮岛与斜瓦屋
+│   │   ├── characters.js                   # 通用调色板角色库、drawCharacterZoom 整数放大特写、和平鸽/雨伞/拍立得
+│   │   └── cinema.js                       # composeCameraFX 运镜与 IMAX 开画、像素气泡、地标微胶囊、单行字幕
+│   ├── lrc.js                              # 单句一行歌词时间轴与统一叠字层
+│   ├── scenes.js                           # 4 大视觉支柱可运行示范骨架（山谷/雨夜巷/轴测浮岛/IMAX拍立得）
+│   ├── index.html                          # 与导出器 100% 同源的 1080p 交互预览器（含运镜与场景跳转）
+│   └── render_mv.py                        # 离线 1080p 渲染器 + --contact-sheet 质检拼图 + --build-preview 离线播放器
 └── assets/                                 # 真实作品展示素材
-    ├── compare_rainy_night_v31.png         # v3.1 Dry Base vs Rainy Night 物理大气后处理对比图
-    ├── compare_*.png                       # 3 张丰满画质引擎 Before/After 1080p 同框对比图
-    ├── demo_preview.gif                    # 精华高光动图预览（955 KB）
+    ├── compare_rainy_night_v31.png         # Dry Base vs Rainy Night 物理大气后处理对比图
+    ├── compare_*.png                       # 丰满画质引擎 Before/After 1080p 同框对比图
+    ├── demo_preview.gif                    # 精华高光动图预览
     ├── demo_take_me_away_mv.mp4            # 完整 104 秒 1080p 带原声成片 Demo
     └── 01_*.png ~ 08_*.png                 # 8 张 1080p 关键场景高清截图
 ```
@@ -231,14 +232,14 @@ personal-story-pixel-mv/
 
 ```bash
 cd templates
-# 1) 3 秒渲染 3 张 1080p 样图验证渲染环境
-python3 render_mv.py --stills-only --stills "3.5,18.0,26.5"
+# 1) 3 秒导出 4 大标志场景静帧 + 一张 2×2 高清质检拼图
+python3 render_mv.py --stills-only --contact-sheet
 
 # 2) 1 秒生成无需本地服务器的离线双击预览播放器
 python3 render_mv.py --build-preview
 ```
 
-3 秒内就会在 `templates/preview_frames/` 下生成 3 张 `1920×1080` 样图（银河星穹开场、暮紫海边舞、夕阳拍立得吐纸结局），说明你的渲染管线已 100% 就绪！
+3 秒内就会在 `templates/preview_frames/` 下生成 4 张 `1920×1080` 样图与一张 `qc_contact_sheet.png`（6 层雪山溪谷、雨夜真水洼倒影、Niwa 2.5D 悬浮箱庭浮岛、IMAX 落日拍立得），说明你的渲染管线已 100% 就绪！
 
 ---
 

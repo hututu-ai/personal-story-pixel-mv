@@ -1,147 +1,300 @@
-// Personal Story Pixel MV — 黄金起手场景骨架（可直接运行验证 1080p 渲染！）
-// 演示 3 个高分标杆场景模式：
-//   Act 1 (0–10s) ：璀璨银河星穹里的孤独光点（抽象诗意开场，避免与街景撞景）
-//   Act 2 (10–20s)：海边暮紫《La La Land》三段式编舞（丝绒 Bayer 天空 + 陨石坑月亮 + 灯串砖堤 + 复古路灯）
-//   Act 3 (20–30s)：夕阳推镜头比耶 -> 复古拍立得无损吐纸显影大结局（pb.buf32.slice 零接缝裁剪！）
+// ============================================================================
+// Personal Story Pixel MV Studio v4.0 — 4-Scene Flagship Starter Showcase
+// Demonstrates all 4 v4.0 visual pillars in 20 seconds (480x270 -> 1080p):
+//   00-05s · Scene 1: PixelCore 6-Plane Alpine Valley + Stepped God-Rays
+//   05-10s · Scene 2: Rainy Indigo Alley + Additive Bloom + True Puddle Mirror
+//   10-15s · Scene 3: Niwa 2.5D Isometric Floating Island + Stippled Mist & Fire
+//   15-20s · Scene 4: IMAX Climax Reveal + Sunset Silhouettes -> Polaroid Finale
+// ============================================================================
 
-import { W, H, hash2d, lerp, smoothstep } from './engine.js';
+import { W, H, hash2d, lerp, smoothstep, fbm1d, valueNoise2d } from './core/engine.js';
+import {
+  applyAdditiveBloom, applyPuddleReflection, drawCinematicRain,
+  drawPixelGodRays, drawStippledMistField, drawPixelFireAndSmoke, drawFloatingLantern,
+} from './core/atmosphere.js';
 import {
   PALETTES, outlinedBox, drawBrickWall, drawStarfield, drawCraterMoon,
-  drawDreamyCloud, drawSkyWisps, drawFairyLights,
-} from './scene_kit.js';
+  drawPainterlyCloud, drawFacetedMountainRange, drawWindingStream,
+  drawCoastalPine, drawSculptedRock, drawGrassTuft, drawWildflower,
+  drawForegroundGrass, drawOverhangingTreeFrame,
+  isoProject, drawIsoDioramaIsland, drawIsoTiledHouse, drawIsoSakuraTree,
+} from './core/world.js';
 import {
-  drawChibiChar, drawChibiBack, drawDancePartner,
-  drawPixelHeart, drawMusicNote, drawPolaroidCamera,
-} from './sprites.js';
+  drawCharacter, drawPixelHeart, drawPeaceDove, drawBigUmbrella, drawPolaroidCamera,
+} from './core/characters.js';
+import { composeCameraFX } from './core/cinema.js';
 
-function renderCosmicIntro(pb, t) {
-  pb.ditherSky(0, H, PALETTES.cosmicVoid.sky, 12);
-  pb.ditherDiagonalBand(160, 88, -0.42, 34, PALETTES.cosmicVoid.nebulaA, 0.45, H);
-  pb.ditherDiagonalBand(175, 96, -0.42, 16, PALETTES.cosmicVoid.nebulaB, 0.28, H);
-  drawStarfield(pb, t, 0, 0, W, H, 110, 0.16, 101);
+export const SCENE_SHOTS = [
+  { start: 0.0,  end: 5.0,  label: '01_PixelCore_Valley', move: 'zoomIn',   amount: 0.055, barH: 40 },
+  { start: 5.0,  end: 10.0, label: '02_Rainy_Alley',      move: 'panRight', amount: 0.045, barH: 40 },
+  { start: 10.0, end: 15.0, label: '03_Niwa_Diorama',     move: 'zoomIn',   amount: 0.050, barH: 40 },
+  { start: 15.0, end: 20.0, label: '04_IMAX_Polaroid',    move: 'zoomOut',  amount: 0.045, barH: [40, 0] },
+];
 
-  const zoomP = smoothstep((t - 5.2) / 3.8);
-  const cx = 160, cy = 104;
-  pb.ellipseOutline(cx, cy, lerp(62, 110, zoomP), lerp(18, 34, zoomP), '#4d417a');
-  const dotR = lerp(2.2, 16, zoomP);
-  pb.softGlow(cx, cy, dotR * 3.2, '#ffe8b8', 0.35);
-  pb.ditherCircle(cx, cy, dotR, '#fff5d6', '#7b6ba8', 4);
+export function getCameraFX(t) {
+  return composeCameraFX(t, SCENE_SHOTS, { climaxTime: 15.0, climaxFlash: 0.65, climaxShake: 8 });
 }
 
-function renderTwilightDance(pb, t) {
-  const lt = t - 10.0;
-  pb.ditherSky(0, 96, ['#161440', '#2b246b', '#52388a', '#8c559c', '#d184a3', '#f7be9e'], 12);
-  pb.ditherDiagonalBand(180, 30, -0.28, 24, '#6e52a8', 0.44, 62);
-  drawStarfield(pb, t, 0, 2, W, 62, 62, 0.18, 202);
-  drawCraterMoon(pb, 272, 26, 11, 0.26);
-  drawSkyWisps(pb, t, 16, 62, 6, 6);
-  drawDreamyCloud(pb, 64 + Math.sin(lt * 0.3) * 3, 68, 0.95, '#ffdfe8', '#d699b8', '#996496');
-  drawDreamyCloud(pb, 206 - Math.sin(lt * 0.25) * 3, 74, 0.85, '#ffe3e6', '#d192b3', '#8c5a8f');
+// ===== Scene 1 (0-5s): PixelCore 6-Plane Alpine Valley =====
+function renderAlpineValley(pb, t) {
+  // Plane 0: Velvet sky + flat-bottomed clouds
+  pb.ditherSky(0, 148, PALETTES.meadowDaylight.sky, 14);
+  drawPainterlyCloud(pb, 118 + t * 2.2, 46, 52, 16, { rim: '#fffef5', lit: '#f5f2eb', shade: '#b8cbe0' }, 11);
+  drawPainterlyCloud(pb, 342 + t * 1.6, 58, 62, 18, { rim: '#fffef5', lit: '#f0edf0', shade: '#b2c4db' }, 23);
 
-  pb.ditherSky(96, 124, ['#9e5c8a', '#633c7a', '#35245c'], 10);
-  for (let y = 99; y < 121; y += 4) {
-    const w = Math.max(4, 22 - (y - 96) * 0.45);
-    pb.rect(272 - w + Math.round(Math.sin(t * 2.8 + y) * 2), y, w * 2, 1, '#fff0c4');
+  // Plane 1: Faceted directional-normal snow peaks + valley mist ribbon
+  drawFacetedMountainRange(pb, 144, [
+    [95, 56, 95, 110],
+    [235, 38, 120, 130],
+    [395, 54, 110, 105],
+  ], { mistY: 122, mistH: 5 });
+
+  // Plane 2: Distant atmospheric pine ridge & still mountain lake (extends below meadow horizon!)
+  for (let px = 0; px < W; px++) {
+    const treeTop = Math.round(138 - fbm1d(px * 0.055, 7, 3) * 14);
+    pb.rect(px, treeTop, 1, 146 - treeTop, '#4e7573');
   }
-  pb.rect(0, 122 + (Math.sin(t * 2.6) > 0 ? 1 : 0), W, 2, '#f5e6ff');
-
-  const promY = 124;
-  drawBrickWall(pb, 0, promY, W, 11, '#4c3866', '#2b1e42', '#6e548c', 5, 12);
-  pb.rect(0, promY, W, 2, '#9e82ba');
-  drawFairyLights(pb, 6, W - 6, promY + 5, 3, t);
-  pb.ditherRect(0, promY + 11, W, H - (promY + 11), '#52406b', '#2b2042', 5);
-
-  const lampX = 256, lampBaseY = promY + 28;
-  pb.rect(lampX - 1, lampBaseY - 76, 3, 76, '#1f1633');
-  pb.rect(lampX - 11, lampBaseY - 77, 12, 2, '#1f1633');
-  pb.softGlow(lampX - 10, lampBaseY - 70, 40, '#ffe18f', 0.36);
-  pb.softBeam(lampX - 10, lampBaseY - 68, 160, lampBaseY + 2, 7, 46, '#ffd980', 0.18);
-  outlinedBox(pb, lampX - 14, lampBaseY - 75, 9, 10, '#fff7cc', '#3b2847');
-
-  const footY = promY + 30;
-  let lx = 144, rx = 176, move = 'kick', lSide = -1, rSide = 1;
-  if (lt < 3.5) {
-    const slide = Math.sin(lt * 2.8) * 7;
-    lx = 142 + slide; rx = 178 + slide; move = 'kick';
-  } else if (lt < 6.5) {
-    const ang = ((lt - 3.5) / 3.0) * Math.PI * 2;
-    lx = 160 - Math.cos(ang) * 16; rx = 160 + Math.cos(ang) * 16;
-    move = 'twirl'; lSide = lx <= rx ? -1 : 1; rSide = -lSide;
-  } else {
-    lx = 149; rx = 171; move = 'poster';
+  pb.ditherRect(0, 144, W, 30, '#84c2d9', '#5a99b8', 6);
+  for (let y = 146; y < 159; y += 3) {
+    const wx = 180 + Math.round(Math.sin(t * 2.2 + y) * 6);
+    pb.blendRect(wx, y, 42 - (y - 146) * 2, 1, '#f0fbff', 0.45);
   }
-  pb.softGlow(160, footY - 2, 44, '#ffe28f', 0.24);
-  drawDancePartner(pb, lx, footY, 'long',  { move, side: lSide, t, facing: lSide < 0 ? 1 : -1, outfit: 'dress' });
-  drawDancePartner(pb, rx, footY, 'short', { move, side: rSide, t: t + 0.08, facing: rSide > 0 ? -1 : 1, outfit: 'suit' });
-  if (move === 'poster') drawPixelHeart(pb, 160, footY - 34 - Math.sin(t * 5) * 2, '#ff85b3');
-  for (let i = 0; i < 6; i++) {
-    const np = (lt * 0.45 + hash2d(i, 311)) % 1;
-    drawMusicNote(pb, 104 + hash2d(i, 312) * 112 + Math.sin(t * 3 + i) * 8, footY - 14 - np * 88, i % 2 === 0 ? '#ffe875' : '#ff9ec2');
+
+  // Plane 4: Sunlit warm / shaded cool organic rolling meadow + perspective S-curve stream
+  for (let px = 0; px < W; px++) {
+    const horizon = Math.round(156 + Math.sin(px * 0.015) * 6 + fbm1d(px * 0.025, 19, 2) * 8);
+    for (let py = horizon; py < H; py++) {
+      const f = (py - horizon) / Math.max(1, H - horizon);
+      const sunPatch = Math.sin(px * 0.018 - py * 0.024) + (valueNoise2d(px * 0.05, py * 0.05, 5) - 0.5) * 0.65;
+      let col = sunPatch > 0.25 ? '#9ac45a' : sunPatch > -0.25 ? '#6ba34e' : '#3d704a';
+      if (f > 0.72) col = sunPatch > 0.2 ? '#7ab04c' : '#325e43';
+      pb.setPx(px, py, col);
+    }
   }
+  drawWindingStream(pb, [
+    [258, 158], [238, 174], [268, 194], [230, 218], [192, 246], [166, 270],
+  ], 6, 46, t);
+
+  // Plane 3 & 5: Sculpted coastal pines, moss rocks, wildflowers & grounded characters
+  drawCoastalPine(pb, 94, 192, 0.92, 17, 1);
+  drawCoastalPine(pb, 404, 196, 1.0, 33, -1);
+  drawSculptedRock(pb, 142, 214, 16, 9, 9, true);
+  drawSculptedRock(pb, 344, 218, 18, 10, 14, true);
+
+  const wind = Math.sin(t * 2.6) * 1.2;
+  for (let i = 0; i < 36; i++) {
+    const fx = 36 + Math.floor(hash2d(i, 51) * (W - 72));
+    const fy = 172 + Math.floor(hash2d(i, 52) * 70);
+    if (Math.abs(fx - 235) < 34) continue;
+    if (i % 2 === 0) drawGrassTuft(pb, fx, fy, '#2f5e3e', '#86bf56', i, wind);
+    else drawWildflower(pb, fx, fy, i % 4 === 0 ? '#fff9e8' : '#ffd97d', '#e88b3a', '#437542', wind);
+  }
+
+  // Grounded duo sitting/watching by the stream (natural poses, zero bouncing!)
+  drawCharacter(pb, 304, 214, 'heroA', { t, facing: -1, pose: 'idle', expr: 'smile', phase: 0 });
+  drawCharacter(pb, 326, 215, 'heroB', { t, facing: -1, pose: 'wave', expr: 'laugh', phase: 1.2 });
+
+  // Stepped PixelCore diagonal god-rays + drifting pollen motes
+  drawPixelGodRays(pb, 60, 0, 220, 240, 28, 84, '#fff4cc', 0.18, 3);
+  drawPixelGodRays(pb, 165, 0, 345, 250, 24, 72, '#fff4cc', 0.14, 3);
+  drawPeaceDove(pb, 150 + t * 14, 86 + Math.sin(t * 2) * 4, t, 1, 1);
+
+  // Plane 6: Extreme foreground framing tree & swaying dark grass
+  drawOverhangingTreeFrame(pb, 'left', t, { vines: true, fairyLights: true });
+  drawForegroundGrass(pb, t, 248, 28);
 }
 
-function renderSunsetPolaroidFinale(pb, t) {
-  const lt = t - 20.0;
-  const flashT = 2.4;
-  pb.ditherSky(0, H, PALETTES.sakuraSunset.sky, 12);
-  drawStarfield(pb, t, 0, 0, W, 56, 40, 0.14, 404);
+// ===== Scene 2 (5-10s): Rainy Indigo Alley & True Puddle Mirror Reflection =====
+function renderRainyAlley(pb, t) {
+  const lt = t - 5.0;
+  // 80% Cool Indigo Night Base (overlaps ground horizon cleanly, zero 1px seam!)
+  pb.ditherSky(0, 188, PALETTES.rainyIndigo.sky, 12);
+  drawStarfield(pb, t, 0, 0, W, 80, 35, 0.08, 303);
+
+  // Narrowing depth side-alley on the right (breaks flat-wall monotony!)
+  pb.fillPoly([[318, 48], [480, 30], [480, 186], [318, 186]], '#161c36');
+  pb.fillPoly([[354, 76], [428, 70], [428, 186], [354, 186]], '#10152b');
+  // Alley power pole & drooping cables
+  pb.rect(344, 38, 4, 148, '#0c1021');
+  pb.line(302, 56, 344, 62, '#1f2847');
+  pb.line(348, 62, 478, 52, '#1f2847');
+  // Distant glowing alley lantern receding into depth
+  pb.rect(388, 118, 6, 9, '#ff944d');
+  applyAdditiveBloom(pb, 391, 122, 18, '#ff8533', 0.38);
+
+  // Left-center warm timber cafe / izakaya facade (Dry Base with woodgrain & tiles)
+  const bx = 34, by = 52, bw = 282, bh = 134;
+  drawBrickWall(pb, bx, by + 26, bw, bh - 26, '#2a263b', '#191626', '#3a3452', 6, 14);
+  // Dark tiled eaves roof + 1px cool wet specular rim highlight
+  pb.fillPoly([[bx - 10, by + 28], [bx + 8, by], [bx + bw - 4, by], [bx + bw + 8, by + 28]], '#1e253b');
+  for (let tx = bx; tx < bx + bw; tx += 12) {
+    pb.line(tx, by + 2, tx - 4, by + 27, '#131829');
+    pb.setPx(tx, by + 2, '#6d8cb8'); // wet skylight rim
+  }
+  pb.rect(bx - 10, by + 27, bw + 18, 2, '#6280ad');
+
+  // 20% Warm Hero Light Sources: large cafe window + doorway + hanging red/gold lanterns
+  outlinedBox(pb, bx + 22, by + 48, 92, 54, '#ffda85', '#1d1424');
+  pb.ditherRect(bx + 24, by + 50, 88, 50, '#ffeaa8', '#f0a651', 5);
+  pb.rect(bx + 66, by + 50, 3, 50, '#362426');
+  pb.rect(bx + 24, by + 74, 88, 3, '#362426');
+  // Warm cafe door
+  outlinedBox(pb, bx + 148, by + 52, 44, 80, '#4a2f28', '#1a1118');
+  pb.ditherRect(bx + 154, by + 58, 32, 34, '#ffe599', '#e89643', 4);
+  // Noren curtain + warm glowing lanterns
+  for (let i = 0; i < 3; i++) {
+    outlinedBox(pb, bx + 206 + i * 22, by + 44, 20, 22, '#2d4b73', '#162338');
+  }
+  const lanterns = [
+    { x: bx + 132, y: by + 44, col: '#ff6b4a' },
+    { x: bx + 200, y: by + 44, col: '#ff8547' },
+    { x: bx + 272, y: by + 44, col: '#ff6b4a' },
+  ];
+  for (const L of lanterns) {
+    pb.ellipse(L.x, L.y, 5, 7, L.col);
+    pb.ellipse(L.x, L.y, 3, 5, '#ffe599');
+  }
+
+  // Wet dark stone street floor
+  pb.ditherRect(0, 186, W, H - 186, '#1c243b', '#101526', 6);
+  pb.rect(0, 186, W, 2, '#5c7aa6'); // wet curb highlight
+  for (let py = 194; py < H; py += 12) pb.blendRect(0, py, W, 1, '#0c1020', 0.45);
+
+  // Additive warm light bleed BEFORE reflection so puddle mirrors the glowing facade!
+  applyAdditiveBloom(pb, bx + 68, by + 76, 66, '#ffb85c', 0.42);
+  applyAdditiveBloom(pb, bx + 170, by + 84, 52, '#ffa84d', 0.36);
+  for (const L of lanterns) applyAdditiveBloom(pb, L.x, L.y, 30, L.col, 0.48);
+
+  // Grounded duo sharing a big yellow umbrella walking calmly past the warm window
+  const walkX = 218 + lt * 5;
+  drawCharacter(pb, walkX - 9, 198, 'heroA', { t, facing: 1, pose: 'walk', expr: 'smile', shadow: false });
+  drawCharacter(pb, walkX + 9, 198, 'heroB', { t, facing: 1, pose: 'walk', expr: 'happy', shadow: false, phase: 0.9 });
+  drawBigUmbrella(pb, walkX, 152, '#ffd24c', '#d98f1e');
+
+  // Atmospheric Post-Pass: True pixel-buffer planar mirror puddles + cinematic rain!
+  applyPuddleReflection(pb, 138, 226, 98, 28, 186, t, { ripples: 6, seed: 19 });
+  applyPuddleReflection(pb, 344, 224, 72, 24, 186, t, { ripples: 4, seed: 43 });
+  drawCinematicRain(pb, t, {
+    count: 96, slant: -0.22, groundY: 192, roofY: by + 27,
+    warmZones: [
+      { x: bx + 68, y: by + 76, r: 62 },
+      { x: bx + 170, y: by + 84, r: 48 },
+      { x: 391, y: 122, r: 22 },
+    ],
+  });
+}
+
+// ===== Scene 3 (10-15s): Niwa 2.5D Isometric Floating Memory Island =====
+function renderNiwaDiorama(pb, t) {
+  pb.ditherSky(0, H, ['#5c8cc7', '#8cb5de', '#c4d9eb', '#e8eef5'], 14);
+  // Soft distant floating cloud bank behind island
+  drawPainterlyCloud(pb, 92 + Math.sin(t * 0.4) * 5, 68, 54, 16, { rim: '#ffffff', lit: '#edf3fa', shade: '#bccce0' }, 31);
+  drawPainterlyCloud(pb, 386 - Math.sin(t * 0.35) * 5, 62, 58, 17, { rim: '#ffffff', lit: '#edf3fa', shade: '#bccce0' }, 47);
+
+  // Floating 2.5D isometric meadow island with jagged limestone cliff cutaway
+  const ox = 240, oy = 76;
+  drawIsoDioramaIsland(pb, ox, oy, 8, 8, 34, 17, { cliffH: 42, seed: 29, drawPath: true });
+
+  // Isometric landmarks placed on exact (u, v) tile coordinates
+  const [hx, hy] = isoProject(2.4, 2.3, 0, ox, oy, 34, 17);
+  drawIsoTiledHouse(pb, hx, hy, 46, 28, 22);
+
+  const [t1x, t1y] = isoProject(1.2, 5.4, 0, ox, oy, 34, 17);
+  const [t2x, t2y] = isoProject(5.8, 1.8, 0, ox, oy, 34, 17);
+  const [t3x, t3y] = isoProject(6.5, 5.8, 0, ox, oy, 34, 17);
+  drawIsoSakuraTree(pb, t1x, t1y, 1.05, 11);
+  drawIsoSakuraTree(pb, t2x, t2y, 0.95, 29);
+  drawIsoSakuraTree(pb, t3x, t3y, 0.85, 53);
+
+  // Grounded protagonists standing cleanly side-by-side along the courtyard path
+  const [c1x, c1y] = isoProject(3.0, 4.6, 0, ox, oy, 34, 17);
+  const [c2x, c2y] = isoProject(4.0, 4.9, 0, ox, oy, 34, 17);
+  drawCharacter(pb, c1x, c1y, 'heroA', { t, facing: 1, pose: 'holdRight', expr: 'smile' });
+  drawCharacter(pb, c2x, c2y, 'heroB', { t, facing: -1, pose: 'holdLeft', expr: 'laugh', phase: 1.0 });
+
+  // Campfire with 3-tone dancing pixel flames + embers + Bayer stippled smoke
+  const [fx, fy] = isoProject(5.6, 3.8, 0, ox, oy, 34, 17);
+  drawPixelFireAndSmoke(pb, fx, fy, 0.95, t, { smoke: true, wind: 4 });
+
+  // Niwa Bayer halftone valley mist hugging the cliff base
+  drawStippledMistField(pb, 145, 224, 95, 24, '#f2f7ff', 0.50, t);
+  drawStippledMistField(pb, 336, 226, 98, 24, '#f2f7ff', 0.48, t + 1.4);
+  drawStippledMistField(pb, 240, 246, 128, 22, '#ffffff', 0.42, t + 2.8);
+}
+
+// ===== Scene 4 (15-20s): IMAX Climax Reveal & Polaroid Lossless Eject Finale =====
+function renderPolaroidFinale(pb, t) {
+  const lt = t - 15.0;
+  const flashT = 1.8;
+  pb.ditherSky(0, H, PALETTES.goldenClimax.sky, 14);
+  drawStarfield(pb, t, 0, 0, W, 92, 65, 0.16, 404);
+  drawCraterMoon(pb, 412, 42, 13, 0.22);
 
   if (lt < flashT) {
-    const zoomP = smoothstep(lt / 1.8);
-    const turnReady = lt > 1.05;
-    const sunR = Math.round(lerp(15, 25, zoomP));
-    pb.softGlow(160, Math.round(lerp(96, 86, zoomP)), sunR * 3, '#ffd485', 0.44);
-    pb.ditherCircle(160, Math.round(lerp(96, 86, zoomP)), sunR, '#fff8d9', '#ffd499', 3);
-    const seaY = Math.round(lerp(112, 118, zoomP));
-    pb.ditherSky(seaY, 146, ['#824b75', '#543363', '#36234f'], 8);
-    const groundY = Math.round(lerp(144, 150, zoomP));
-    pb.ditherRect(0, groundY, W, H - groundY, '#e3b391', '#b88263', 4);
-    if (!turnReady) {
-      drawChibiBack(pb, 144, groundY + 3, 'long',  { t, run: false });
-      drawChibiBack(pb, 176, groundY + 3, 'short', { t, run: false });
-    } else {
-      drawChibiChar(pb, 146, groundY + 3, 'long',  { facing: 1,  pose: 'peace', expr: 'laugh', t });
-      drawChibiChar(pb, 174, groundY + 3, 'short', { facing: -1, pose: 'peace', expr: 'laugh', t });
-      drawPixelHeart(pb, 160, groundY - 32 - Math.sin(t * 6) * 2, '#ff7aa8');
+    const p = smoothstep(lt / flashT);
+    const sunY = Math.round(lerp(136, 124, p));
+    const sunR = Math.round(lerp(24, 34, p));
+    applyAdditiveBloom(pb, 240, sunY, sunR * 3.2, '#ffd485', 0.52);
+    pb.ditherCircle(240, sunY, sunR, '#fff9de', '#ffd28a', 4);
+    pb.ditherSky(156, 206, ['#b36578', '#6b3e6e', '#382552'], 10);
+    // Strict horizontal ocean shimmer (never diagonal stripes!)
+    for (let y = 160; y < 204; y += 3) {
+      const rw = Math.max(8, Math.round(48 - (y - 160) * 0.6));
+      const shift = Math.round(Math.sin(t * 3.4 + y * 0.7) * 3);
+      pb.rect(240 - rw + shift, y, rw * 2, 1, '#ffe9b8');
     }
+    pb.ditherRect(0, 206, W, H - 206, '#e0ac89', '#a67258', 5);
+
+    const turn = lt > 0.85;
+    drawCharacter(pb, 224, 214, 'heroA', { t, facing: 1, back: !turn, pose: turn ? 'peace' : 'holdRight', expr: 'laugh' });
+    drawCharacter(pb, 256, 214, 'heroB', { t, facing: -1, back: !turn, pose: turn ? 'peace' : 'holdLeft', expr: 'laugh', phase: 0.7 });
+    if (turn) drawPixelHeart(pb, 240, 174 - Math.sin(t * 6) * 2, '#ff7aa8');
+    drawPeaceDove(pb, 118 + lt * 26, 94 - lt * 6, t, 1, 1);
+    drawPeaceDove(pb, 362 - lt * 24, 88 - lt * 5, t + 0.5, -1, 1);
+    drawFloatingLantern(pb, 94, 128 - lt * 12, 1.0, t);
+    drawFloatingLantern(pb, 386, 134 - lt * 10, 0.9, t + 1.1);
   } else {
     const pt = lt - flashT;
-    const ejectP = smoothstep((pt - 0.35) / 2.8);
-    const devP = smoothstep((pt - 1.4) / 2.4);
-    const camY = 48, slotY = camY + 38;
+    const ejectP = smoothstep((pt - 0.1) / 1.1);
+    const devP = smoothstep((pt - 0.45) / 0.85);
+    const camY = 66, slotY = camY + 42;
+    drawFloatingLantern(pb, 88, 146 - pt * 14, 1.1, t);
+    drawFloatingLantern(pb, 392, 152 - pt * 12, 1.0, t + 1.3);
     if (ejectP > 0.01) {
+      // Lossless top-half snapshot prevents sky banding while Polaroid slides out!
       const savedTop = pb.buf32.slice(0, slotY * W);
-      const pw = 74, ph = 78, px = 160 - pw / 2;
-      const py = Math.round(lerp(slotY - ph + 4, slotY + 2, ejectP));
+      const pw = 96, ph = 102, px = Math.round(W / 2 - pw / 2);
+      const py = Math.round(lerp(slotY - ph + 6, slotY + 4, ejectP));
       outlinedBox(pb, px, py, pw, ph, '#fff9f0', '#cfc2b0');
-      const ix = px + 5, iy = py + 5, iw = pw - 10, ih = 52;
-      pb.ditherRect(ix, iy, iw, 36, '#6e4578', '#ffc78c', 5);
-      pb.circle(ix + 32, iy + 28, 10, '#fff7d4');
-      pb.rect(ix, iy + 36, iw, 10, '#593769');
-      pb.rect(ix, iy + 46, iw, 6, '#dead8c');
-      drawChibiChar(pb, ix + 21, iy + 50, 'long',  { facing: 1,  pose: 'peace', expr: 'laugh', t: 0 });
-      drawChibiChar(pb, ix + 43, iy + 50, 'short', { facing: -1, pose: 'peace', expr: 'laugh', t: 0 });
+      const ix = px + 6, iy = py + 6, iw = pw - 12, ih = 70;
+      pb.ditherRect(ix, iy, iw, 46, '#6e4578', '#ffc78c', 5);
+      pb.circle(ix + iw / 2, iy + 36, 12, '#fff7d4');
+      pb.rect(ix, iy + 46, iw, 14, '#593769');
+      pb.rect(ix, iy + 60, iw, 10, '#dead8c');
+      drawCharacter(pb, ix + 30, iy + 66, 'heroA', { t: 0, facing: 1, pose: 'peace', expr: 'laugh', shadow: false });
+      drawCharacter(pb, ix + 54, iy + 66, 'heroB', { t: 0, facing: -1, pose: 'peace', expr: 'laugh', shadow: false });
       if (devP < 0.99) pb.blendRect(ix, iy, iw, ih, '#1e2538', (1 - devP) * 0.85);
-      drawPixelHeart(pb, px + pw / 2, py + ph - 10, '#ff7aa8');
+      drawPixelHeart(pb, px + pw / 2, py + ph - 12, '#ff7aa8');
       pb.buf32.set(savedTop, 0);
     }
-    drawPolaroidCamera(pb, 160, camY, Math.max(0, 1 - pt / 0.85));
-    if (pt < 0.4) pb.applyDissolveMask(1 - smoothstep(pt / 0.4), '#fffdf5');
+    drawPolaroidCamera(pb, W / 2, camY, Math.max(0, 1 - pt / 0.7));
+    if (pt < 0.35) pb.applyDissolveMask(1 - smoothstep(pt / 0.35), '#fffdf5');
   }
-  if (t > 28.0) pb.applyDissolveMask(smoothstep((t - 28.0) / 1.9), '#090b17');
+  if (t > 18.8) pb.applyDissolveMask(smoothstep((t - 18.8) / 1.1), '#090b17');
 }
 
 export function renderFrame(pb, t) {
-  if (t < 10.0) renderCosmicIntro(pb, t);
-  else if (t < 20.0) renderTwilightDance(pb, t);
-  else renderSunsetPolaroidFinale(pb, t);
+  pb.clear('#080b18');
+  if (t < 5.0) renderAlpineValley(pb, t);
+  else if (t < 10.0) renderRainyAlley(pb, t);
+  else if (t < 15.0) renderNiwaDiorama(pb, t);
+  else renderPolaroidFinale(pb, t);
 
-  pb.applyFilmVignette(0.18);
+  pb.applyFilmVignette(0.16);
 
-  const cuts = [10.0, 20.0];
-  const halfDur = 0.16;
-  for (const cut of cuts) {
+  // Subtle dissolve transitions between acts (except hard IMAX climax beat at 15.0s!)
+  for (const cut of [5.0, 10.0]) {
     const d = Math.abs(t - cut);
-    if (d < halfDur) pb.applyDissolveMask((1 - d / halfDur) * 0.85, '#0b0e1f');
+    if (d < 0.14) pb.applyDissolveMask((1 - d / 0.14) * 0.82, '#0b0e1f');
   }
 }

@@ -2,6 +2,15 @@
 
 All notable changes to **`personal-story-pixel-mv`** are documented in this file.
 
+## [v4.0.0] - 2026-12-15
+
+### Changed (Full Architecture Overhaul)
+- **Unified Modular Core Engine (`templates/core/`)**: Eliminated the legacy `engine.js` / `engine_hd.js` dual-track split and silent fallback bug. Rebuilt into 5 clean orthogonal modules (`core/engine.js`, `core/atmosphere.js`, `core/world.js`, `core/characters.js`, `core/cinema.js`) defaulting to `480×270` (`4×` → 1080p) with a single-line `RESOLUTION_MODE = 'retro'` (`320×180`, `6×`) toggle and 100% API parity.
+- **Generic Palette-Driven Character System (`core/characters.js`)**: Removed all legacy hardcoded project characters; added back-hair-first layering, 1px hollow glasses, `pose: 'none'` for hand-holding chains, grounded non-bouncing animation, and `drawCharacterZoom()` integer-scale close-ups via `PixelBuffer.blitScaled()`.
+- **4-Scene Flagship Starter Showcase (`templates/scenes.js`)**: Replaced the legacy v1 starter with a live 20-second `480×270` cinema showcase covering all 4 visual pillars (PixelCore 6-Plane Alpine Valley, Rainy Indigo Alley with True Puddle Reflection, Niwa 2.5D Floating Isometric Memory Island, and IMAX Climax → Polaroid Lossless Eject Finale).
+- **100% Preview-to-Render Parity & Contact Sheet QC (`templates/index.html`, `templates/render_mv.py`)**: Wired `getCameraFX(t)`, letterbox bars, beat flash, and `SCENE_SHOTS` jump menu into both `index.html` and offline preview; added `python3 render_mv.py --contact-sheet` for zero-dependency timestamped QC grids.
+- **Streamlined `SKILL.md` + 4 Orthogonal Reference Guides (`references/01..04`)**: Introduced 3-mode Genre Routing (Personal Story / Epic Ensemble / Diorama Visual Poem), distilled overlapping v1–v3.3 rules into 6 non-contradictory visual pillars, and consolidated the 12-bug rendering defense table.
+
 ## [v3.3.0] - 2026-12-15
 
 ### Added

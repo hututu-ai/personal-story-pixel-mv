@@ -1,164 +1,100 @@
 ---
 name: personal-story-pixel-mv
 description: >-
-  Director-grade v3.3 workflow for crafting customized, code-driven 1080p
-  painterly pixel-art "Personal Story" Music Videos (MV) synced to real song
-  audio and lyrics. Combines PixelCore 6-plane depth, palette snapping, and
-  stepped god-rays with Niwa-style 2.5D isometric floating memory-dioramas,
-  stippled Bayer halftone mist, pixel fire/smoke FX, dynamic cinema camera &
-  IMAX climax transitions, lyric-to-visual dual alignment, real-landmark
-  research, protagonist look-dev sign-off, 100% every-scene visual QC, 6x-faster
-  offline 1080p MP4 rendering, and zero-setup client handoff packaging.
-  Triggers on: 做像素MV, 像素风MV, 音乐MV, 给闺蜜/朋友/对象做MV, 定制MV,
-  用这首歌做个MV, personal story mv, pixel art music video, 歌词生成MV.
+  Director-grade v4.0 workflow and modular 480x270->1080p pixel-art cinema
+  engine for crafting code-driven Music Videos (MV) synced to real audio and
+  lyrics. Routes cleanly across Personal Story, Epic/Ensemble Tribute, and
+  Diorama Visual Poem genres; unifies PixelCore 6-plane depth, palette snapping,
+  rainy-night planar puddle reflections, Niwa 2.5D floating isometric dioramas,
+  dynamic camera & IMAX climax reveals, 100% contact-sheet visual QC, and
+  zero-setup offline preview packaging. Triggers on: 做像素MV, 像素风MV,
+  音乐MV, 给闺蜜/朋友/对象做MV, 定制MV, 用这首歌做个MV, personal story mv,
+  pixel art music video, 歌词生成MV.
 ---
 
-# Personal Story Pixel MV Studio (v3.3)
+# Personal Story Pixel MV Studio (v4.0)
 
-将一首歌、一段真实人生或彼此相伴的回忆，像拍独立手绘动画电影一样制作成 **1080p 代码驱动丰满光影像素叙事 MV**——从第一稿起就直接达到吉卜力级光影丰满度、歌词与画面严丝合缝，并通过 100% 全场景自我挑刺门禁，尽量做到**首版即接近终版，无需用户逐帧反复挑刺**。
+把一首歌和一段真实故事、群像致敬或视觉诗，用**统一模块化 1080p 纯代码像素电影引擎**拍成首版即接近终版的独立像素动画 MV。
 
 ---
 
-## 工作流总览（严格按 7 阶段推进）
+## 一、开局先选创作模式（Genre Routing）
 
+拿到需求后先判定模式，避免把“情侣访谈”套错到“公益群像”或“概念短片”：
+
+| 模式 | 典型需求 | 镜头密度与视觉重点 |
+| --- | --- | --- |
+| **Mode A · 私人定制长片** | 闺蜜、情侣、亲友纪念、生日/求婚 | 15–45 镜；强主角定妆门禁、实景地标调研、克制手账气泡、拍立得仪式感收尾 |
+| **Mode B · 史诗 / 群像燃向短片** | 公益致敬、社会事件、大合唱、励志 | 35–48 镜超密踩点；情绪加速快剪、零气泡、多元肤色群像、2.35:1→16:9 IMAX 高潮开画 |
+| **Mode C · 箱庭 / 概念视觉诗** | 纯歌曲意境、校园/故乡地图、城市漫游 | 12–25 镜；PixelCore 6 层纵深 + 雨夜物理水洼倒影 + Niwa 2.5D 悬浮轴测箱庭岛 + 极简地标微胶囊 |
+
+> 开工前按阶段按需读取 `references/`，不一次性硬背全部细则。
+
+---
+
+## 二、7 阶段质量门禁（严格顺序推进）
+
+```text
+Phase 1 需求路由 & 前期定界  ──▶  读 references/01-director-modes.md
+   ↓
+Phase 2 音频提取 & 0.1s 实听校准（绝不盲猜时间轴！）
+   ↓
+Phase 3 歌词意象 × 画面双层分镜表 + 真实地标 search_web 调研（用户确认）
+        ──▶  读 references/03-cinematography-editing.md
+   ↓
+Phase 4 拷贝 templates/ 统一引擎 + 主角定妆样图确认（Mode A 必过门禁！）
+   ↓
+Phase 5 编写全片场景与运镜（多幕拆分 scenes_act*.js）
+        ──▶  读 references/02-visual-bible.md
+   ↓
+Phase 6 100% 全场景逐帧自查排雷（先跑 --contact-sheet / --stills-only 肉眼审完改到 9.5+/10！）
+        ──▶  读 references/04-qc-and-bugbook.md
+   ↓
+Phase 7 离线 1080p 30fps MP4 导出 + ffprobe 实片复核 + 可选离线双击预览包交付
 ```
-Phase 1 导演前期访谈（人物/关系/真实时间线因果顺序/故事彩蛋/结尾导向）
-   ↓
-Phase 2 音频提取 & 逐句听轨校准（精确到 0.1s，单句一行）
-   ↓
-Phase 3 歌词意象 × 个人故事「双层强对轨分镜表」+ 实景地标调研（用户确认）
-   ↓
-Phase 4 初始化丰满光影引擎 & 主角定妆样图确认（确认妆造后再批量铺场！）
-   ↓
-Phase 5 编写全片场景（默认全片启用丰满手绘光影引擎，严禁简陋毛坯与模板复用）
-   ↓
-Phase 6 100% 全场景逐帧自我挑刺门禁（每个场景必看图，自己先改到 10/10 再给用户！）
-   ↓
-Phase 7 原生 1080p 离线渲染 + 可选「客户零门槛双击预览/AI 自改源码包」交付
-```
 
 ---
 
-## Phase 1：导演前期访谈（动手写代码前必做！）
+## 三、核心实操命令与架构约定
 
-用一轮清爽简洁的问题把关键事实一次问齐（详细提问维度见 [references/director-interview-guide.md](./references/director-interview-guide.md)），**避免后续大规模返工**：
-
-1. **歌曲与音频素材**：歌名、歌手、完整歌词（或精华段）、本地音频/录屏视频路径。
-2. **主人公设定与照片参考**：
-   - 有几位主人公？（1 / 2 / 多人）彼此关系与常用昵称（如彼此怎么称呼对方）？
-   - 发型发长发色、眼镜形状、日常标志性穿搭与配饰；**强烈鼓励提供生活照与萌宠近照**。
-3. **真实时间线与因果顺序（⚠️ 必核对！）**：
-   - 核对关键节点的**先后顺序**（例如：谁先表白？是先回信再见面，还是先见面再回信？某句关键台词是谁说的？）。
-   - 核对**敏感/隐私桥段的体面表达方式**（如求婚/亲密细节是否需要可爱隐喻）。
-   - 核对**结尾情绪导向**（是纯纪念视频、生日祝福，还是明确求婚/表白？**绝不擅自强加用户未要求的导向文案或文件名**）。
-4. **必须还原的真实地标、店铺与私人彩蛋**：
-   - 具体城市街道、大学校门、App 界面/原帖标题、店名、餐馆、KTV 曲目、宠物名字与品种、一起做过的独特小事。
-
----
-
-## Phase 2：音频提取与逐句听轨校准（绝不盲猜时间戳！）
-
-1. 提取原声至项目目录：
+1. **统一模块引擎（`templates/core/`，彻底告别旧版双引擎分裂）**：
+   - 拷贝 `templates/` 到新项目目录。默认 **`480×270`（4× 整数无损放大至 1080p）**；如需复古粗颗粒，仅修改 `core/engine.js` 第一行 `RESOLUTION_MODE = 'retro'`（`320×180` 6×），全套 API 100% 通用。
+   - 模块分工：`core/engine.js`（帧缓冲/多边形/Bayer）· `core/atmosphere.js`（叠加光晕/真水洼镜像/斜雨/硬阶光束/色板锁定/网点雾/焰烟）· `core/world.js`（色板/6 层雪山/S 溪流/4 阶雕塑树/树框/Niwa 轴测浮岛与斜瓦屋）· `core/characters.js`（通用角色与整数放大特写）· `core/cinema.js`（`composeCameraFX` 运镜/IMAX 黑边/气泡/微胶囊/单行字幕）。
+2. **音频提取与听轨校准（Phase 2）**：
    ```bash
    ffmpeg -y -i "<source_video>" -vn -c:a aac -b:a 192k "<workspace>/song_audio.m4a"
    ```
-2. 按 25–30 秒切单声道 16kHz MP3 放入 `scratch/`，**用 `read_file` 直接听轨**把每句歌词校准到 **0.1 秒**（重点卡准主歌进唱、副歌鼓点爆发、念白/间奏、尾奏收束）。
-3. **字幕铁律**：
-   - **单句一行，绝不并列**（严禁把两句拼成 `A，B` 或 `A B`）；
-   - 在 `lrc.js` 的统一 `drawOverlay(dctx, t)` 中以 `scale(2, 2)` 渲染高清无衬线描边字体（`index.html`、`双击直接预览MV.html` 与 `render_mv.py` 共享单一真相源）。
-
----
-
-## Phase 3：歌词 × 画面「双层强对轨」+ 实景调研前置（核心防返工！）
-
-写代码前，先阅读 [references/scene-recipes.md](./references/scene-recipes.md)，并完成两件硬性前置工作：
-
-### 3.1 歌词意象 × 个人故事双层对轨（彻底解决“歌词和画面各唱各的”！）
-输出给用户确认的分镜表，**必须包含 5 列**：
-`时间轴` ｜ `单行歌词` ｜ `个人故事场景` ｜ **`歌词意象视觉锚点（必填！）`** ｜ `色系与动作编排`
-
-- **铁律**：每一场无论多么侧重讲个人回忆，都必须在画面环境、光影、道具或动态粒子中**自然嵌入此刻歌词唱到的具象意象或情绪转折**：
-  - 唱到「清晨 / 老洋房」→ 暖金斜射晨光与江南/法租界老街肌理；
-  - 唱到「梧桐树下 / 落叶随风漂泊」→ 窗外金黄梧桐枝或夜空中缓缓飘过的金色梧桐落叶；
-  - 唱到「夕阳和鸽子围着我们」→ 漫天晚霞与展翅白鸽（哪怕是双室分屏，也要共享同一片夕阳与白鸽）；
-  - 唱到「衣裳永远晒勿干 / 下雨」→ 精准卡在大雨/烟雨撑伞或雨衣场景；
-  - 唱到情绪骤变或副歌鼓点爆发 → 画面必须同步做光影反转（如冷蓝烦恼 → 对方推门瞬间暖金光浪点亮全屏）或鼓点硬切炸场！
-- **片头呼吸感铁律**：前奏前 `4–6s` 必须留足舒缓电影感淡入与片名错峰浮现，**严禁开场 1–2 秒就猛切进信息密集的界面**。
-- **过程感微演出铁律**：关键情感交互（递信拆封、礼物开箱、阿姨喊靠紧一点后两人挪屁股贴近再咔嚓、推门点亮房间、拍立得吐纸显影）必须拆出 **2–3 拍连贯过程动画**，严禁静态贴图敷衍！
-
-### 3.2 实景调研前置铁律（零脑补地标、零模板复用！）
-- 凡是故事出现**真实地标（大学校门、城市街道、名胜古迹）、真实 App/网页界面、特色店铺（农贸市场、理发店、高校自习室、日料、KTV、舞厅、钢管舞厅、攀岩馆）、真实歌手/明星、真实宠物品种**，写代码前**必须先用 `search_web` 查清真实外观特征**（主色调、建筑比例、招牌文案、标志性道具），在分镜中写明每场 **3 个不可替代的真实辨识物件**。
-- **严禁偷懒复用同一套构图模板**：不同餐馆、教室、客厅、卧室、舞台绝不能长得一模一样；拒绝反复滥用“对称神庙/大柱子空舞台”构图！
-
----
-
-## Phase 4：初始化丰满光影引擎 & 主角定妆前置门禁
-
-1. **全片默认启用「丰满手绘光影引擎」（不再当后期可选项！）**：
-   - 从 `templates/` 拷贝引擎与组件库到项目目录：
-     - **全片高精大片模式（强烈推荐新建项目首选！）**：`templates/engine_hd.js`（`480×270` 精确 `4×` 放大至 1080p，画幅信息量 ×2.25）
-     - **经典复古统一颗粒模式**：`templates/engine.js` + `templates/painterly_kit.js`（`320×180` 精确 `6×` 放大至 1080p，**v3.0 已原生内置完整 FBM 地形、`fillPoly`、`shadePoly`、`castEllipseShadow`、多簇手绘云、4 阶雕塑树冠、海滨苍松、多面苔藓礁石、草簇野花、前景暗草浪**！）
-   - 搭配拷贝：`templates/scene_kit.js`、`templates/sprites.js`、`templates/lrc.js`、`templates/scenes.js`、`templates/index.html`、`templates/render_mv.py`。
-   - 长篇（> 2 分钟 / > 15 场景）务必按幕拆分为 `scenes_act1.js`..`scenes_act5.js`（`render_mv.py` 自动按序打包）。
-2. **⚠️ 主角定妆前置门禁（铺场景前必过！）**：
-   - 先把所有主角（及重要萌宠）在 `sprites.js` 里精雕到位，**渲染一张放大定妆对比图发给用户确认**（核对发型长度、眼镜、衣服配色、配饰、可爱度），**确认通过后再开始铺全片场景**！
-   - **零闲杂路人铁律**：除非剧情强需（如朋友帮忙拍照），画面只留主角，避免观众分不清谁是主人公。
-
----
-
-## Phase 5：全片丰满光影绘制铁律（第一稿即终版质感！）
-
-编写每个场景前，必读 [references/pixel-art-aesthetics-guide.md](./references/pixel-art-aesthetics-guide.md) 与 [references/visual-craft-checklist.md](./references/visual-craft-checklist.md)，严格执行以下 **v3.0 实战硬铁律**：
-
-1. **全片默认“丰满手绘光影画质” + `PixelCore 六层景深 × 色板硬锁定 × 物理大气后处理`（v3.2 核心！）**：
-   - **PixelCore 空间与光影铁律（v3.2 新增！）**：
-     - **6–7 层景深叠景（Depth Planes）**：`Plane 0` 天空与平底云 → `Plane 1` 受光/背光分明的多面法线雪山（`pb.drawFacetedMountainRange`）与水平山岚雾带 → `Plane 2` 空气透视远林与湖岸 → `Plane 3` 中景瀑布/拱桥/地标 → `Plane 4` 暖阳亮斑 vs 冷阴影草地与近大远小 S 形蜿蜒溪流（`pb.drawWindingStream`）→ `Plane 5` 融入环境的自然姿态角色与微生命生态（≥ 4 组独立微动态：水流/藤蔓/花瓣/灯火/动物）→ `Plane 6` 超近景暗色树干挂藤与四角暖灯串画框（`pb.drawOverhangingTreeFrame`）。
-     - **Palette Snapping 色板硬锁定 & 硬阶像素光束**：告别模糊发灰的“AI 平滑渐变”！斜射丁达尔光优先用 **`pb.drawPixelGodRays(...)`** 输出 2–4 阶硬边像素光束；整幅光影渲染完毕可调用 **`pb.snapToPalette(palette, { dither: 10 })`** 硬锁回精选色相偏移色板，质感直逼 *Eastward / Celeste / PixelCore*！
-     - **严禁 `ditherSky` 画进局部窗口**：室内窗外、屏幕、画框内渐变一律用 **`pb.ditherRect(x, y, w, h, ...)`**，防止横向抹白同高度墙壁！
-   - **所有户外/街景/旅途/地标场景**：100% 必须具备「2.5D 斜向透视或有机 FBM 地形 + 暖亮面/冷暗面大片光影带 + 统一方向正片叠底长阴影（`shadePoly` / `castEllipseShadow`）+ 多簇手绘云 + 4 阶雕塑树冠（淘汰圆球树！）+ 零空白地面（石板/鹅卵石/草簇野花/严格裁剪木板缝）+ 四角或底端前景暗剪影框景」。
-   - **所有夜景/雨夜/水岸/城市街景场景（v3.1 升级！）**：遵循 **80% 冷靛夜色 × 20% 炽热暖光源** 构图，画街景店铺优先在侧边留出**向深处收窄的纵深小巷**；画完高密材质 `Dry Base` 后，务必调用引擎原生后处理管线：
-     - `pb.applyAdditiveBloom(...)` 让灯笼/暖窗/招牌光线真实烘暖周围木墙与瓦檐（保留材质纹理绝不发灰）；
-     - `pb.applyPuddleReflection(...)` 在湿石板水洼或静水区自动生成**真·像素缓冲区垂直镜像 + 水平波纹 + 扩散涟漪倒影**；
-     - `pb.drawCinematicRain(...)` 绘制远近景深头亮尾淡斜雨丝（经暖灯区自动染金）+ 屋檐/地面溅射微水花！
-   - **所有室内场景**：严禁“空墙+大床/大方桌”毛坯房！必须有窗外景深（天空/建筑/树木）、墙面材质/挂画/书架/绿植/灯具、暖光锥与桌面物件、真实合理家具比例（床宽适中、蛋糕必在餐桌不在地上、行李箱比例自然）。
-   - **Niwa 2.5D 轴测箱庭浮岛 × 网点薄雾 × 像素焰烟（v3.3 新增！）**：
-     - 表现校园全景、故乡院落、城市街区或记忆地图时，用 **`pb.drawIsoDioramaIsland`** + **`pb.drawIsoTiledHouse`** 穿插 **2.5D 轴测俯视悬浮箱庭镜头**（锯齿岩层断崖＋千点野花草坪＋斜向瓦片屋顶＋暖门灯＋极简圆角地名微标签），彻底打破全片都是“平视横版”的视角疲劳！
-     - 阳光薄雾、花粉、炊烟优先用 **`pb.drawStippledMistField`** 做稀疏 Bayer 点阵半调网点；危机山火/篝火/救援场面用 **`pb.drawPixelFireAndSmoke`** 做三色阶跳动火焰舌＋火星＋点阵烟柱！
-   - **电影动态运镜 × 情绪加速剪辑曲线（v3.2 新增！）**：在 `scenes.js` 导出可选 `getCameraFX(t)`（`render_mv.py` 与离线播放器自动生效），为每一镜编排平滑推/拉/摇/升运镜；副歌蓄力期采用 **2.5s → 1.5s → 0.9s 踩点加速快剪**，主鼓点爆发瞬间触发 **金色光爆（`flashAlpha`）+ 低音微震 + 2.35:1 电影黑边轰然拉开为 16:9 全屏 IMAX**，彻底打破“静态幻灯片”感！
-2. **自然演技铁律（严禁机械弹跳与鬼畜滑行！）**：
-   - **禁止给待机/站立/聊天角色加持续上下弹跳（`Math.sin(t * 8)`）**，也禁止左右来回鬼畜横滑！
-   - 默认待机双脚稳踩地面，仅做头部/上身轻微呼吸倾摆、挥手、比耶、鼓掌、牵手、拥抱、吐哈气等自然微动作；长镜头（> 5 秒）必做 2–3 段递进动作编排。
-3. **特写 100% 角色一致 & 对话气泡克制精准**：
-   - 特写/镜面/视频通话一律通过 `drawHeroZoom` 整数倍放大原版角色，严禁另画一套不同画风的脸；远距离视频通话优先用**电影级双室分屏**而非生硬黑框手机盒子。
-   - **气泡“三核对”**：① 画面一眼能看懂就不加废话气泡，默认**不加右上角章节水印**；② 写气泡时务必核对 **谁说的话 + 该角色此刻在左还是在右 + `tailX/tailY` 尾尖精准指向说话人**；③ 气泡用与像素网格同源的奶油复古手账像素框，绝不挡脸或挡招牌。
-4. **单作用域打包铁律**：`render_mv.py` 会剥离 `import/export` 将所有 `.js` 拼入同一 `<script>` 作用域，**严禁跨文件重复声明同名顶层函数或常量**。
-
----
-
-## Phase 6：100% 全场景无死角自我挑刺门禁（严禁等用户替你抓虫！）
-
-**绝不能只抽查 3–4 张就宣称完成！也绝不能把满是穿帮的初稿丢给用户让用户逐帧挑刺！**
-1. 导出**全片每一个场景（及多段场景的每一半）**的代表静帧：
+   按 25–30s 切 16kHz 单声道 MP3 放入 `scratch/`，用 `read_file` 实听把 `lrc.js` 每条**单句一行**歌词校准至 `0.1s`。
+3. **100% 视觉质检（Phase 6）**：
    ```bash
-   rm -rf preview_frames && python3 render_mv.py --stills-only --stills "<覆盖全部场景的时间点列表>"
+   rm -rf preview_frames && python3 render_mv.py --stills-only --contact-sheet
    ```
-2. 用 `read_file` **分批、一张不落地逐张肉眼审片**，严格按 [references/visual-craft-checklist.md](./references/visual-craft-checklist.md) 的 **6 大自查项**主动找茬：
-   - **画质丰满度**：有没有偷懒画成空墙、纯色草地、圆球树、简陋方框？
-   - **几何防穿帮**：有没有 `shadePoly` 四顶点交叉打结成细线？有没有背景天空/远山没画到地形最低点下方导致角落露黑缝？有没有双峰山谷中缝竖线？有没有斜栈道木板溢出？有没有水面出现斜向条纹？
-   - **物理与比例常识**：人物双脚是否踩在地面/坐姿是否稳在椅面与马鞍上？蛋糕在桌上还是地上？床/行李箱/车比例是否诡异？
-   - **主角与气泡**：主角脸/毛衣/发型有没有被前景遮挡？气泡尾尖是否指向正确的说话人？气泡与招牌文字有无重叠？
-   - **歌词对轨**：此刻底部字幕与画面意象是否呼应？
-3. **凡是自己看着不顺眼的帧，立刻自己先改好并重出样图复验**，确认全片所有场景都达到 9.5–10/10 才进入 Phase 7！
+   长片按幕生成多张 Contact Sheet 或导出全部静帧，用 `read_file` **一张不落地检查**并修完穿帮后再导 MP4。
+4. **原生 1080p 渲染 & 离线双击预览（Phase 7）**：
+   ```bash
+   python3 render_mv.py --fps 30 --duration <总时长> --audio "<workspace>/song_audio.m4a" --out "<workspace>/<歌名>_专属像素MV.mp4"
+   python3 render_mv.py --build-preview   # 1 秒生成零服务器双击预览包（可选给客户自看/AI 微调）
+   ```
+   渲染耗时任务使用后台模式 + `NotificationTimeoutSeconds: 600`（不轮询），导出后用 `ffprobe` + 实片抽 2 帧复核。
 
 ---
 
-## Phase 7：高速 1080p 离线渲染 & 客户友好交付
+## 四、不可违背的 8 条红线
 
-1. **全片 1080p 30fps 离线导出**（采用 `display.toDataURL("image/png")` 直出管线，较旧版提速 6×，约 40–50 fps；使用后台任务 + `NotificationTimeoutSeconds: 600`，不要轮询）：
-   ```bash
-   python3 render_mv.py --fps 30 --duration <总时长> --audio "<workspace>/song_audio.m4a" --offset 0.0 --out "<workspace>/<歌名>_专属像素MV.mp4"
-   ```
-2. **实片核验**：用 `ffprobe` 检查分辨率、时长与立体声音轨，并用 `ffmpeg` 直接从导出的 MP4 抽取 2 帧用 `read_file` 复核压缩锐度。
-3. **可选加分交付（适合商业定制或送给不懂技术的朋友）**：
-   - 运行 `python3 render_mv.py --build-preview`，1 秒生成**零服务器、双击浏览器即看的离线单文件播放器**（带全场景下拉跳转菜单 + 单帧保存）；
-   - 如对方后续想让自己的 AI 微调细节，可把干净源码 + `song_audio.m4a` + 离线播放器 + `AGENTS.md` / `给你的使用说明.txt` 打包成 `.zip` 直接发送（无需对方懂 GitHub 或命令行）。
+1. **先查后画、零模板复用**：真实校门、街道、App、店铺、歌手、宠物品种写代码前必用 `search_web` 调研；绝不让不同房间/舞台长得一模一样，禁止滥用对称神庙空柱子。
+2. **歌词 × 画面双层绑定**：每一镜无论讲什么个人回忆，都要在光影/道具/动态粒子中呼应此刻歌词意象；单句一行字幕，绝不并列两句。
+3. **真实因果与隐私边界**：开拍前必核对关键事件先后顺序、谁说了哪句台词，以及结尾是否为纯纪念/求婚（绝不擅自强加用户未要求的“求婚”字样）。
+4. **自然演技，封杀机械弹跳**：待机/聊天严禁 `Math.sin(t * 8)` 上下跳动或左右鬼畜滑行；特写/镜面一律走 `drawCharacterZoom` 整数倍放大确保 100% 同一人。
+5. **硬朗像素质感，拒绝毛坯与灰雾**：户外必配 6 层纵深/光影带/雕塑树/零空白地面/前景暗框；夜景必走 `Dry Base + applyAdditiveBloom + applyPuddleReflection`；窗口内渐变一律用 `ditherRect`（严禁 `ditherSky` 横扫抹白墙面）。
+6. **每镜 ≥ 4 组微动态 + 动态运镜**：用 `SCENE_SHOTS` + `composeCameraFX` 赋予每镜呼吸与推拉摇移，告别静态幻灯片。
+7. **单作用域零重名**：`render_mv.py` 会剥离 `import/export` 拼入同一 `<script>`，跨文件严禁重复声明同名顶层标识符。
+8. **100% 自检再交付**：禁止只抽 3 张就宣称完成，必须自己先按 `references/04-qc-and-bugbook.md` 排完所有雷。
+
+---
+
+## 五、按需参考手册索引
+
+- [references/01-director-modes.md](./references/01-director-modes.md) — 三大创作模式前期访谈、时间线核对、实景调研与主角定妆门禁（Phase 1 & 4 必读）
+- [references/02-visual-bible.md](./references/02-visual-bible.md) — 6 大正交像素视觉支柱（空间景深 / 光影色板 / 地表生态 / 物理大气 / 轴测箱庭 / 人物演技）（Phase 5 必读）
+- [references/03-cinematography-editing.md](./references/03-cinematography-editing.md) — 歌词双层对轨、加速剪辑曲线、运镜与 IMAX 高潮编排、8 大高分分镜配方（Phase 3 & 5 必读）
+- [references/04-qc-and-bugbook.md](./references/04-qc-and-bugbook.md) — Phase 6 逐帧自检门禁 + 12 大高频渲染穿帮 Bug 防御手册（Phase 6 必读）
