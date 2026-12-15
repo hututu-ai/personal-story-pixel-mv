@@ -213,7 +213,7 @@ personal-story-pixel-mv/
 │   │   ├── characters.js                   # 通用调色板角色库、drawCharacterZoom 整数放大特写、和平鸽/雨伞/拍立得
 │   │   └── cinema.js                       # composeCameraFX 运镜与 IMAX 开画、像素气泡、地标微胶囊、单行字幕
 │   ├── lrc.js                              # 单句一行歌词时间轴与统一叠字层
-│   ├── scenes.js                           # 4 大视觉支柱可运行示范骨架（山谷/雨夜巷/轴测浮岛/IMAX拍立得）
+│   ├── scenes.js                           # 4 大视觉支柱可运行示范骨架（山谷/雨夜巷/轴测浮岛/暮海列车烟花）
 │   ├── index.html                          # 与导出器 100% 同源的 1080p 交互预览器（含运镜与场景跳转）
 │   └── render_mv.py                        # 离线 1080p 渲染器 + --contact-sheet 质检拼图 + --build-preview 离线播放器
 └── assets/                                 # 真实作品展示素材
@@ -239,7 +239,7 @@ python3 render_mv.py --stills-only --contact-sheet
 python3 render_mv.py --build-preview
 ```
 
-3 秒内就会在 `templates/preview_frames/` 下生成 4 张 `1920×1080` 样图与一张 `qc_contact_sheet.png`（6 层雪山溪谷、雨夜真水洼倒影、Niwa 2.5D 悬浮箱庭浮岛、IMAX 落日拍立得），说明你的渲染管线已 100% 就绪！
+3 秒内就会在 `templates/preview_frames/` 下生成 4 张 `1920×1080` 样图与一张 `qc_contact_sheet.png`（6 层雪山溪谷、雨夜真水洼倒影、Niwa 2.5D 悬浮箱庭群岛、IMAX 暮海列车烟花结局），说明你的渲染管线已 100% 就绪！
 
 ---
 

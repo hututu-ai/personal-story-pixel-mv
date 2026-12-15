@@ -28,7 +28,7 @@ export const LYRICS = [
   { start: 0.8,  end: 4.6,  text: '晨光穿过山谷唤醒溪水' },
   { start: 5.4,  end: 9.6,  text: '雨夜小巷亮着等你归来的灯' },
   { start: 10.4, end: 14.6, text: '把走过的院落收藏成云端浮岛' },
-  { start: 15.2, end: 18.8, text: '快门定格此刻的金色落日' },
+  { start: 15.2, end: 18.8, text: '灯火列车驶过暮色海湾' },
 ];
 
 export function drawOverlay(dctx, t, barH = 0) {
