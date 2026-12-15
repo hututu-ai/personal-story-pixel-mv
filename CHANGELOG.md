@@ -2,6 +2,17 @@
 
 All notable changes to **`personal-story-pixel-mv`** are documented in this file.
 
+## [v3.3.0] - 2026-12-15
+
+### Added
+- **Niwa-Inspired 2.5D Isometric Floating Diorama & Stippled Atmosphere Engine** in `templates/engine_hd.js`:
+  - `pb.isoProject(u, v, z, ...)` — 2:1 isometric coordinate projection helper.
+  - `pb.drawIsoDioramaIsland(...)` — Floating 2.5D isometric memory-island cutaway with jagged layered cliff faces dropping into valley mist, FBM organic grass shading, and dense 1px wildflower speckles.
+  - `pb.drawIsoTiledHouse(...)` — Isometric dark-tiled-roof house with parallel tile ridges, bright silver top ridge highlight, deep shadowed eaves, and warm glowing interior doorway.
+  - `pb.drawStippledMistField(...)` — Tactile 4×4 Bayer halftone dot-screen mist, sunlit pollen haze, and floating cloud plumes (no blurry smooth alpha wash).
+  - `pb.drawPixelFireAndSmoke(...)` — Multi-tongue organic pixel fire (`#fff4a6 → #ff9a2e → #d93d1e`), floating embers, and wind-drifted Bayer-stippled smoke plumes.
+- **Aesthetics Law 16 (`Niwa 2.5D 轴测箱庭浮岛 × 网点薄雾 × 像素焰烟`)** in `references/pixel-art-aesthetics-guide.md` and updated `SKILL.md` (`v3.3`) with isometric memory-map viewpoint variety and minimal translucent map-pin badges.
+
 ## [v3.2.0] - 2026-12-15
 
 ### Added

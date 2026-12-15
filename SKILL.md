@@ -1,19 +1,19 @@
 ---
 name: personal-story-pixel-mv
 description: >-
-  Director-grade v3.2 workflow for crafting customized, code-driven 1080p
+  Director-grade v3.3 workflow for crafting customized, code-driven 1080p
   painterly pixel-art "Personal Story" Music Videos (MV) synced to real song
-  audio and lyrics. Combines PixelCore-inspired 6-plane depth, shape-form-material
-  directional lighting, palette snapping, stepped pixel god-rays, living ambient
-  micro-motion, dynamic cinema camera & IMAX climax transitions, lyric-to-visual
-  dual alignment, real-landmark research before coding, protagonist look-dev
-  sign-off, 100% every-scene visual QC, 6x-faster offline 1080p MP4 rendering,
-  and zero-setup client handoff packaging.
+  audio and lyrics. Combines PixelCore 6-plane depth, palette snapping, and
+  stepped god-rays with Niwa-style 2.5D isometric floating memory-dioramas,
+  stippled Bayer halftone mist, pixel fire/smoke FX, dynamic cinema camera &
+  IMAX climax transitions, lyric-to-visual dual alignment, real-landmark
+  research, protagonist look-dev sign-off, 100% every-scene visual QC, 6x-faster
+  offline 1080p MP4 rendering, and zero-setup client handoff packaging.
   Triggers on: 做像素MV, 像素风MV, 音乐MV, 给闺蜜/朋友/对象做MV, 定制MV,
   用这首歌做个MV, personal story mv, pixel art music video, 歌词生成MV.
 ---
 
-# Personal Story Pixel MV Studio (v3.2)
+# Personal Story Pixel MV Studio (v3.3)
 
 将一首歌、一段真实人生或彼此相伴的回忆，像拍独立手绘动画电影一样制作成 **1080p 代码驱动丰满光影像素叙事 MV**——从第一稿起就直接达到吉卜力级光影丰满度、歌词与画面严丝合缝，并通过 100% 全场景自我挑刺门禁，尽量做到**首版即接近终版，无需用户逐帧反复挑刺**。
 
@@ -121,6 +121,9 @@ Phase 7 原生 1080p 离线渲染 + 可选「客户零门槛双击预览/AI 自�
      - `pb.applyPuddleReflection(...)` 在湿石板水洼或静水区自动生成**真·像素缓冲区垂直镜像 + 水平波纹 + 扩散涟漪倒影**；
      - `pb.drawCinematicRain(...)` 绘制远近景深头亮尾淡斜雨丝（经暖灯区自动染金）+ 屋檐/地面溅射微水花！
    - **所有室内场景**：严禁“空墙+大床/大方桌”毛坯房！必须有窗外景深（天空/建筑/树木）、墙面材质/挂画/书架/绿植/灯具、暖光锥与桌面物件、真实合理家具比例（床宽适中、蛋糕必在餐桌不在地上、行李箱比例自然）。
+   - **Niwa 2.5D 轴测箱庭浮岛 × 网点薄雾 × 像素焰烟（v3.3 新增！）**：
+     - 表现校园全景、故乡院落、城市街区或记忆地图时，用 **`pb.drawIsoDioramaIsland`** + **`pb.drawIsoTiledHouse`** 穿插 **2.5D 轴测俯视悬浮箱庭镜头**（锯齿岩层断崖＋千点野花草坪＋斜向瓦片屋顶＋暖门灯＋极简圆角地名微标签），彻底打破全片都是“平视横版”的视角疲劳！
+     - 阳光薄雾、花粉、炊烟优先用 **`pb.drawStippledMistField`** 做稀疏 Bayer 点阵半调网点；危机山火/篝火/救援场面用 **`pb.drawPixelFireAndSmoke`** 做三色阶跳动火焰舌＋火星＋点阵烟柱！
    - **电影动态运镜 × 情绪加速剪辑曲线（v3.2 新增！）**：在 `scenes.js` 导出可选 `getCameraFX(t)`（`render_mv.py` 与离线播放器自动生效），为每一镜编排平滑推/拉/摇/升运镜；副歌蓄力期采用 **2.5s → 1.5s → 0.9s 踩点加速快剪**，主鼓点爆发瞬间触发 **金色光爆（`flashAlpha`）+ 低音微震 + 2.35:1 电影黑边轰然拉开为 16:9 全屏 IMAX**，彻底打破“静态幻灯片”感！
 2. **自然演技铁律（严禁机械弹跳与鬼畜滑行！）**：
    - **禁止给待机/站立/聊天角色加持续上下弹跳（`Math.sin(t * 8)`）**，也禁止左右来回鬼畜横滑！

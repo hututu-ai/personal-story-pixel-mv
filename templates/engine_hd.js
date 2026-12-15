@@ -767,6 +767,151 @@ export class PixelBuffer {
       }
     }
   }
+
+  // ===== v3.3 Niwa-Inspired 2.5D Isometric Diorama, Stippled Halftone Mist & Pixel Fire/Smoke Primitives =====
+
+  // 1) 2:1 Isometric Projection helper (u, v in tile grid units, z in pixels upward)
+  isoProject(u, v, z = 0, originX = 240, originY = 76, tileW = 28, tileH = 14) {
+    return [
+      Math.round(originX + (u - v) * (tileW * 0.5)),
+      Math.round(originY + (u + v) * (tileH * 0.5) - z),
+    ];
+  }
+
+  // 2) Floating 2.5D Isometric Memory-Island Diorama（悬浮箱庭草岛 + 岩石断崖切面 + 千点野花草坪 + 蜿蜒土路！）
+  drawIsoDioramaIsland(originX = 240, originY = 76, cols = 8, rows = 8, tileW = 30, tileH = 15, opts = {}) {
+    const {
+      cliffH = 38, seed = 23,
+      grassDark = '#3f6e44', grassMid = '#588c4f', grassLit = '#7cb359',
+      cliffLeft = '#5c6670', cliffRight = '#434b57', cliffHi = '#84919c',
+      flowers = ['#fff9e6', '#ffe38a', '#f2a2b0', '#cde6ff'],
+    } = opts;
+    const pTop   = this.isoProject(0, 0, 0, originX, originY, tileW, tileH);
+    const pRight = this.isoProject(cols, 0, 0, originX, originY, tileW, tileH);
+    const pBot   = this.isoProject(cols, rows, 0, originX, originY, tileW, tileH);
+    const pLeft  = this.isoProject(0, rows, 0, originX, originY, tileW, tileH);
+
+    // Jagged rocky cliff cutaway dropping into soft valley mist (left & right exposed island faces!)
+    const drawCliffFace = (a, b, baseCol, shadeCol) => {
+      const steps = 18;
+      for (let i = 0; i < steps; i++) {
+        const f0 = i / steps, f1 = (i + 1) / steps;
+        const x0 = Math.round(lerp(a[0], b[0], f0)), y0 = Math.round(lerp(a[1], b[1], f0));
+        const x1 = Math.round(lerp(a[0], b[0], f1)), y1 = Math.round(lerp(a[1], b[1], f1));
+        const jag = Math.round((hash2d(i, seed) - 0.3) * 14);
+        const h = cliffH + jag;
+        this.fillPoly([[x0, y0], [x1, y1], [x1, y1 + h], [x0, y0 + h]], i % 3 === 0 ? shadeCol : baseCol);
+        this.line(x0, y0 + 2, x1, y1 + 2, cliffHi); // crisp sunlit limestone rim!
+      }
+    };
+    drawCliffFace(pLeft, pBot, cliffLeft, '#4a535e');
+    drawCliffFace(pBot, pRight, cliffRight, '#323945');
+
+    // Top isometric meadow diamond filled with FBM organic moss/grass tones + dense micro-wildflowers!
+    const minX = Math.max(0, pLeft[0] - 2), maxX = Math.min(this.w - 1, pRight[0] + 2);
+    const minY = Math.max(0, pTop[1] - 2),  maxY = Math.min(this.h - 1, pBot[1] + 2);
+    const hw = tileW * 0.5, hh = tileH * 0.5;
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
+        const dx = px - originX, dy = py - originY;
+        const u = (dx / hw + dy / hh) * 0.5;
+        const v = (dy / hh - dx / hw) * 0.5;
+        if (u < 0 || u > cols || v < 0 || v > rows) continue;
+        const n = fbm2d(px * 0.055, py * 0.055, seed, 3);
+        const col = n > 0.58 ? grassLit : n > 0.36 ? grassMid : grassDark;
+        this.setPx(px, py, col);
+        // Subtle 1px wildflower & clover speckles (Niwa signature tactile meadow!)
+        const h = hash2d(px * 3 + 1, py * 5 + seed);
+        if (h > 0.968) this.setPx(px, py, flowers[(px + py) % flowers.length]);
+      }
+    }
+  }
+
+  // 3) 2.5D Isometric Tiled-Roof House（斜向瓦片屋顶 + 亮银屋脊线 + 暗檐深影 + 暖门灯！）
+  drawIsoTiledHouse(cx, cy, w = 36, d = 24, wallH = 18, opts = {}) {
+    const {
+      wallLit = '#e6e0d4', wallShade = '#b8b2a8', woodDark = '#3d2c28',
+      roofDark = '#29303d', roofMid = '#3e4757', ridgeHi = '#a8b8cc', warmGlow = '#ffcf70',
+    } = opts;
+    const hw = Math.round(w * 0.5), hd = Math.round(d * 0.5);
+    const roofH = Math.round(wallH * 0.78);
+    // Ground contact shadow beneath eaves
+    this.castEllipseShadow(cx + 3, cy + 4, hw + 6, hd + 3, '#1e2b29', 0.45);
+    // Left sunlit plaster wall & right shadowed wall
+    this.fillPoly([[cx - hw, cy - wallH], [cx, cy - wallH + hd], [cx, cy + hd], [cx - hw, cy]], wallLit);
+    this.fillPoly([[cx, cy - wallH + hd], [cx + hw, cy - wallH], [cx + hw, cy], [cx, cy + hd]], wallShade);
+    // Timber base foundation & vertical corner beams
+    this.line(cx - hw, cy, cx, cy + hd, woodDark);
+    this.line(cx, cy + hd, cx + hw, cy, woodDark);
+    this.line(cx, cy - wallH + hd, cx, cy + hd, woodDark);
+    // Warm glowing doorway/window tucked warmly on left facade
+    this.fillPoly([[cx - Math.round(hw * 0.58), cy - 9], [cx - Math.round(hw * 0.25), cy - 9 + Math.round(hd * 0.35)], [cx - Math.round(hw * 0.25), cy + Math.round(hd * 0.35)], [cx - Math.round(hw * 0.58), cy]], warmGlow);
+    this.applyAdditiveBloom(cx - Math.round(hw * 0.4), cy - 2, 14, warmGlow, 0.32);
+
+    // Pitched isometric dark-tile roof planes + parallel tile ridges + crisp top silver ridge line!
+    const peakL = [cx - Math.round(hw * 0.55), cy - wallH - roofH];
+    const peakR = [cx + Math.round(hw * 0.55), cy - wallH - roofH + Math.round(hd * 0.2)];
+    this.fillPoly([[cx - hw - 3, cy - wallH + 1], peakL, peakR, [cx + 2, cy - wallH + hd + 2]], roofMid);
+    this.fillPoly([peakR, [cx + hw + 3, cy - wallH + 1], [cx + 2, cy - wallH + hd + 2]], roofDark);
+    // Slanted tile ribbing lines across roof slope
+    for (let i = 1; i <= 5; i++) {
+      const f = i / 6;
+      const rx0 = Math.round(lerp(peakL[0], peakR[0], f)), ry0 = Math.round(lerp(peakL[1], peakR[1], f));
+      const rx1 = Math.round(lerp(cx - hw - 2, cx + 1, f)), ry1 = Math.round(lerp(cy - wallH + 1, cy - wallH + hd + 1, f));
+      this.line(rx0, ry0, rx1, ry1, roofDark);
+    }
+    this.line(peakL[0], peakL[1], peakR[0], peakR[1], ridgeHi); // crisp sunlit ridge highlight!
+  }
+
+  // 4) Niwa-Style Stippled Bayer Halftone Mist / Sunlit Pollen Haze（点阵微粒光网与薄雾，绝不糊成毛玻璃！）
+  drawStippledMistField(cx, cy, rx, ry, hex = '#eef6ff', density = 0.45, t = 0) {
+    const [r, g, b] = hexToRgb(hex);
+    const x0 = Math.max(0, Math.floor(cx - rx)), x1 = Math.min(this.w - 1, Math.ceil(cx + rx));
+    const y0 = Math.max(0, Math.floor(cy - ry)), y1 = Math.min(this.h - 1, Math.ceil(cy + ry));
+    const drift = Math.round(t * 6);
+    for (let py = y0; py <= y1; py++) {
+      const bRow = ((py + (drift >> 1)) & 3) << 2;
+      for (let px = x0; px <= x1; px++) {
+        const d = Math.hypot((px - cx) / Math.max(1, rx), (py - cy) / Math.max(1, ry));
+        if (d >= 1) continue;
+        const falloff = (1 - d) * density;
+        const thr = (BAYER4[bRow | ((px - drift) & 3)] + 0.5) / 16;
+        if (falloff > thr) this.blendPx(px, py, r, g, b, 0.72);
+      }
+    }
+  }
+
+  // 5) Multi-Tone Organic Pixel Fire + Rising Embers + Bayer-Dithered Smoke Plume（像素烈焰、火星与网点烟柱！）
+  drawPixelFireAndSmoke(cx, baseY, scale = 1.0, t = 0, opts = {}) {
+    const { smoke = true, wind = 4 } = opts;
+    const ix = Math.round(cx), iy = Math.round(baseY);
+    if (smoke) {
+      // Rising Bayer-stippled charcoal-grey smoke puffs drifting with the wind
+      for (let s = 0; s < 5; s++) {
+        const p = ((t * 0.45 + s * 0.2) % 1);
+        const sx = ix + Math.round(p * wind * 4 * scale + Math.sin(t * 2.5 + s) * 3);
+        const sy = iy - Math.round((16 + p * 44) * scale);
+        this.drawStippledMistField(sx, sy, (7 + p * 10) * scale, (6 + p * 8) * scale, '#7d838c', (1 - p) * 0.65, t);
+      }
+    }
+    this.applyAdditiveBloom(ix, iy - Math.round(10 * scale), 26 * scale, '#ff8829', 0.42);
+    // 3 dancing organic pixel flame tongues (outer crimson -> mid amber -> inner bright gold core!)
+    for (let f = -1; f <= 1; f++) {
+      const fx = ix + Math.round(f * 4.5 * scale + Math.sin(t * 10 + f * 2) * 1.6);
+      const fh = Math.round((14 + (f === 0 ? 7 : 0) + Math.sin(t * 13 + f) * 3) * scale);
+      const fw = Math.max(2, Math.round((5.5 - Math.abs(f)) * scale));
+      this.fillPoly([[fx - fw, iy], [fx + Math.round(wind * 0.4), iy - fh], [fx + fw, iy]], '#d93d1e');
+      this.fillPoly([[fx - Math.round(fw * 0.72), iy], [fx + Math.round(wind * 0.25), iy - Math.round(fh * 0.75)], [fx + Math.round(fw * 0.72), iy]], '#ff9a2e');
+      this.fillPoly([[fx - Math.round(fw * 0.42), iy], [fx, iy - Math.round(fh * 0.45)], [fx + Math.round(fw * 0.42), iy]], '#fff4a6');
+    }
+    // Floating hot ember sparks
+    for (let e = 0; e < 7; e++) {
+      const p = ((t * 0.85 + hash2d(e, 31)) % 1);
+      const ex = ix + Math.round((hash2d(e, 37) - 0.5) * 16 * scale + p * wind * 2);
+      const ey = iy - Math.round((8 + p * 34) * scale);
+      this.setPx(ex, ey, p < 0.5 ? '#fff2a6' : '#ff7a29');
+    }
+  }
 }
 
 // ============================================================================
